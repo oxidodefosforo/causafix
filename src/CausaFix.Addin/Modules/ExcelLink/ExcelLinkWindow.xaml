@@ -117,7 +117,7 @@
                 <StackPanel Orientation="Vertical" VerticalAlignment="Center">
                     <TextBlock Text="{Binding Counters}" Foreground="{StaticResource Ink}" TextTrimming="CharacterEllipsis" />
                     <StackPanel Orientation="Horizontal" Margin="0,3,0,0" Visibility="{Binding IsBusy, Converter={StaticResource BoolToVis}}">
-                        <ProgressBar Width="220" Height="10" Minimum="0" Maximum="{Binding ProgressMax}" Value="{Binding Progress}"
+                        <ProgressBar Width="220" Height="10" Minimum="0" Maximum="{Binding ProgressMax}" Value="{Binding Progress, Mode=OneWay}"
                                      IsIndeterminate="{Binding ProgressIndeterminate}" />
                         <TextBlock Text="{Binding BusyText}" Margin="8,0" Foreground="{StaticResource Muted}" />
                         <Button Content="Cancel" Command="{Binding CancelCommand}" Padding="8,0" MinHeight="20" />

@@ -489,7 +489,8 @@ namespace CausaFix.Ui.Tests
                 if (d is Button b && b.IsVisible && b.Content is string caption && b.ActualWidth > 0)
                 {
                     double need = caption.Split('\n').Max(l => new FormattedText(l, System.Globalization.CultureInfo.CurrentUICulture, FlowDirection.LeftToRight,
-                        new Typeface(b.FontFamily, b.FontStyle, b.FontWeight, b.FontStretch), b.FontSize, Brushes.Black, VisualTreeHelper.GetDpi(b).PixelsPerDip).Width)
+                        new Typeface(b.FontFamily, b.FontStyle, b.FontWeight, b.FontStretch), b.FontSize, Brushes.Black, null,
+                        TextOptions.GetTextFormattingMode(b), VisualTreeHelper.GetDpi(b).PixelsPerDip).Width)   // same text mode the window renders with
                         + b.Padding.Left + b.Padding.Right + b.BorderThickness.Left + b.BorderThickness.Right;
                     if (need > b.ActualWidth + 0.5) clipped.Add("'" + caption + "' needs " + need.ToString("0") + " px, has " + b.ActualWidth.ToString("0"));
                 }
