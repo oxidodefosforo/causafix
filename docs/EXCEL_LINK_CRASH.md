@@ -234,3 +234,14 @@ Compilación real 2024/2025/2026 contra la API de NuGet, comprobación WPF de la
 9. **Comprobar que nada se alteró:** perfiles, `settings.json` y otros complementos siguen igual.
 
 No se afirma que el cierre esté resuelto hasta reproducirlo con 0.4.3 en el equipo afectado.
+
+## Update 0.5.0: cause found by the WPF check in CI
+
+The first CI run of the real Excel Link window (0.5.0) raised:
+`InvalidOperationException: A TwoWay or OneWayToSource binding cannot work on the read-only property 'Progress' of type 'CausaFix.ExcelLink.ExcelLinkViewModel'`.
+
+- `ExcelLinkWindow.xaml` bound `ProgressBar.Value` (two-way by default) to `Progress`, whose setter is private.
+- WPF throws when the progress bar is shown, which happens during the initial load of the model.
+- Inside Revit, an exception like this on the UI thread can close Revit. It matches hypothesis H1.
+- Fix: `Mode=OneWay`. After the fix, the check opens and closes the window twice without errors (83/83).
+- Still to confirm on the affected PC: that 0.5.0 opens Excel Link without closing Revit.
