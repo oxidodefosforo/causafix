@@ -309,7 +309,7 @@ namespace CausaFix.Keynotes.Editing
                     if (Current.Contains(ch.OldKey)) return "The original key '" + ch.OldKey + "' is taken in the draft.";
                     return Rekey(key, ch.OldKey) ?? RevertText(ch.OldKey, ch.Before);
                 case ChangeKind.Removed:
-                    return "Para recuperar una nota eliminada usa «Descartar cambios» o vuelve a crearla.";
+                    return "To recover a deleted keynote use \"Discard all changes\" or create it again.";
             }
             Raise();
             return null;

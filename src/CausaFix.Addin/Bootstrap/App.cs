@@ -17,8 +17,11 @@ namespace CausaFix.Addin.Bootstrap
         {
             try
             {
-                Services.Log.Info("CausaFixIt " + Services.Version + " starting in Revit " + app.ControlledApplication.VersionNumber);
+                Services.Log.Info("CausaFixIt " + Services.Build + " starting in Revit " + app.ControlledApplication.VersionNumber);
+                // Environment report and the single UI-thread guard for every tool (never throws).
+                Diagnostics.Install(app);
                 BuildRibbon(app);
+                Services.Log.Info("Ribbon created");
                 app.ControlledApplication.DocumentClosing += (s, e) =>
                 {
                     try { DocumentClosing?.Invoke(e.Document?.Title ?? string.Empty); }
@@ -29,7 +32,7 @@ namespace CausaFix.Addin.Bootstrap
             catch (Exception ex)
             {
                 Services.Log.Error("Startup failed", ex);
-                TaskDialog.Show("CausaFixIt", "CausaFixIt could not start: " + ex.Message + "\n\nLog: " + Services.Log.CurrentFile);
+                TaskDialog.Show("CausaFixIt", "CausaFixIt could not start: " + ex.Message + "\n\nDetails were written to the log:\n" + Services.Log.CurrentFile);
                 return Result.Failed;
             }
         }

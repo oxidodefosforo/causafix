@@ -79,7 +79,7 @@ namespace CausaFix.ProjectCleanup.ViewModels
         public string CadAvailable => Available(DocKind.CadLink, DocKind.CadImport);
         public string LinksAvailable => Available(DocKind.RevitLink);
         public string ImagesAvailable => Available(DocKind.Image);
-        private string Available(params DocKind[] kinds) => _catalog == null ? "" : "(" + _catalog.Items.Count(i => kinds.Contains(i.Kind)) + " en el modelo)";
+        private string Available(params DocKind[] kinds) => _catalog == null ? "" : "(" + _catalog.Items.Count(i => kinds.Contains(i.Kind)) + " in the model)";
 
         private CleanupOptions OptionsCopy() => new CleanupOptions { DeleteCad = _options.DeleteCad, DeleteRevitLinks = _options.DeleteRevitLinks, DeleteImages = _options.DeleteImages };
 
@@ -103,24 +103,24 @@ namespace CausaFix.ProjectCleanup.ViewModels
         public RowFilter Filter { get => _filter; set { if (Set(ref _filter, value)) FillRows(); } }
 
         public string DocumentTitle => _plan?.Catalog.DocumentTitle ?? "";
-        public string KeptView => _plan == null ? "" : "Se conservará: " + _plan.Catalog.ActiveName + " — " + _plan.Catalog.ActiveTypeLabel;
+        public string KeptView => _plan == null ? "" : "Kept: " + _plan.Catalog.ActiveName + " — " + _plan.Catalog.ActiveTypeLabel;
         public string BlockedReason => _plan?.BlockedReason ?? "";
         public string CountsText
         {
             get
             {
                 if (_plan == null) return "";
-                if (_plan.NothingToDelete) return "No hay documentación que eliminar.";
-                return "Se eliminarán: " + _plan.Count(DocKind.View) + " vista(s), " + _plan.Count(DocKind.Sheet) + " plano(s), " +
-                       _plan.Count(DocKind.Schedule) + " schedule(s), " + _plan.Count(DocKind.Legend) + " leyenda(s)" +
+                if (_plan.NothingToDelete) return "There is no documentation to delete.";
+                return "To delete: " + _plan.Count(DocKind.View) + " view(s), " + _plan.Count(DocKind.Sheet) + " sheet(s), " +
+                       _plan.Count(DocKind.Schedule) + " schedule(s), " + _plan.Count(DocKind.Legend) + " legend(s)" +
                        (_plan.Count(DocKind.PanelSchedule) > 0 ? ", " + _plan.Count(DocKind.PanelSchedule) + " panel schedule(s)" : "") +
                        (_plan.Count(DocKind.CadLink) + _plan.Count(DocKind.CadImport) > 0 ? ", " + (_plan.Count(DocKind.CadLink) + _plan.Count(DocKind.CadImport)) + " CAD" : "") +
-                       (_plan.Count(DocKind.RevitLink) > 0 ? ", " + _plan.Count(DocKind.RevitLink) + " vínculo(s) de Revit" : "") +
-                       (_plan.Count(DocKind.Image) > 0 ? ", " + _plan.Count(DocKind.Image) + " imagen(es)" : "") +
-                       ". Se conservan " + _plan.Preserved.Count() + " elemento(s) por protección, dependencia o limitación de Revit.";
+                       (_plan.Count(DocKind.RevitLink) > 0 ? ", " + _plan.Count(DocKind.RevitLink) + " Revit link(s)" : "") +
+                       (_plan.Count(DocKind.Image) > 0 ? ", " + _plan.Count(DocKind.Image) + " image(s)" : "") +
+                       ". " + _plan.Preserved.Count() + " item(s) are kept because of protection, dependency or a Revit limitation.";
             }
         }
-        public string DeleteButtonText => _plan == null || _plan.NothingToDelete ? "Eliminar documentación" : "Eliminar documentación (" + _plan.DeleteCount + ")";
+        public string DeleteButtonText => _plan == null || _plan.NothingToDelete ? "Delete documentation" : "Delete documentation (" + _plan.DeleteCount + ")";
         public bool HasResult => _result != null;
         public string ResultSummary => _result == null ? "" : _result.Summary;
         public string ReportPath => _reportPath;
@@ -129,12 +129,12 @@ namespace CausaFix.ProjectCleanup.ViewModels
 
         private async Task AnalyzeAsync()
         {
-            await Busy("Analizando vistas, planos, schedules y sus relaciones", async () =>
+            await Busy("Analyzing views, sheets, schedules and their relationships", async () =>
             {
                 var cat = await _gw.Analyze();
                 ShowPlan(CleanupPlanner.Build(cat, OptionsCopy()));
                 StaleNotice = false;
-                Status = _plan.CanRun ? "Revisa el alcance. Nada se elimina hasta pulsar «" + DeleteButtonText + "»." : (!string.IsNullOrEmpty(_plan.BlockedReason) ? _plan.BlockedReason : "No hay documentación que eliminar.");
+                Status = _plan.CanRun ? "Review the scope. Nothing is deleted until you click \"" + DeleteButtonText + "\"." : (!string.IsNullOrEmpty(_plan.BlockedReason) ? _plan.BlockedReason : "There is no documentation to delete.");
                 _log("Project Cleanup: analysis of '" + cat.DocumentTitle + "' keeping '" + cat.ActiveName + "' [" + cat.ActiveViewId + "]: " + _plan.DeleteCount + " to delete, " + _plan.Preserved.Count() + " preserved, signature " + _plan.Signature);
             });
         }
@@ -144,13 +144,13 @@ namespace CausaFix.ProjectCleanup.ViewModels
             if (_plan == null || !_plan.CanRun) return;
             var approved = _plan;
             CleanupResult res = null;
-            await Busy("Eliminando documentación (operación atómica)", async () => { res = await _gw.Execute(approved.Signature, approved.Options); });
+            await Busy("Deleting documentation (single operation)", async () => { res = await _gw.Execute(approved.Signature, approved.Options); });
             if (res == null) return;
             if (res.Stale)
             {
                 ShowPlan(CleanupPlanner.Build(res.NewCatalog, OptionsCopy()));
                 StaleNotice = true;
-                Status = "El documento o la vista activa cambiaron después del análisis. No se eliminó nada: revisa el análisis actualizado y pulsa de nuevo «" + DeleteButtonText + "».";
+                Status = "The document or the active view changed after the analysis. Nothing was deleted: review the updated analysis and click \"" + DeleteButtonText + "\" again.";
                 _log("Project Cleanup: stale review (" + approved.Signature + "), new analysis " + _plan.Signature);
                 return;
             }
@@ -163,7 +163,7 @@ namespace CausaFix.ProjectCleanup.ViewModels
             OnPropertyChanged(nameof(Result)); OnPropertyChanged(nameof(HasResult)); OnPropertyChanged(nameof(ResultSummary)); OnPropertyChanged(nameof(ReportPath));
             OpenReportCommand.Refresh();
             _log("Project Cleanup: " + (res.Committed ? "committed" : "NOT applied") + " – " + res.Summary + (string.IsNullOrEmpty(res.Failure) ? "" : " – " + res.Failure));
-            if (!res.Committed) _dialogs.Error("Project Cleanup", "No se aplicó la limpieza: no se eliminó nada.\n\n" + res.Failure + "\n\nPulsa «Actualizar análisis» para revisar de nuevo.");
+            if (!res.Committed) _dialogs.Error("Project Cleanup", "The cleanup was not applied: nothing was deleted.\n\n" + res.Failure + "\n\nClick \"Refresh analysis\" to review again.");
             // The model changed (or not): the review must reflect the current document before anything else can run.
             var cat = await SafeAnalyze();
             if (cat != null) ShowPlan(CleanupPlanner.Build(cat, OptionsCopy()));
@@ -198,13 +198,13 @@ namespace CausaFix.ProjectCleanup.ViewModels
                     if (_filter == RowFilter.Preserved && e.Action == PlanAction.Delete) continue;
                     Rows.Add(new CleanupRow
                     {
-                        Action = e.Action == PlanAction.Delete ? "Eliminar" : e.Item.Id == _plan.Catalog.ActiveViewId ? "Conservar (vista activa)" : e.Action == PlanAction.Protected ? "Conservar (protección)" : "Conservar (limitación)",
+                        Action = e.Action == PlanAction.Delete ? "Delete" : e.Item.Id == _plan.Catalog.ActiveViewId ? "Keep (active view)" : e.Action == PlanAction.Protected ? "Keep (protected)" : "Keep (limitation)",
                         Kind = CleanupReport.KindLabel(e.Item.Kind), Type = e.Item.TypeLabel, Number = e.Item.SheetNumber, Name = e.Item.Name, Reason = e.Reason, IsDelete = e.Action == PlanAction.Delete
                     });
                 }
             if (_filter == RowFilter.All || _filter == RowFilter.NotDocumentation)
                 foreach (var x in _plan.Catalog.Excluded)
-                    Rows.Add(new CleanupRow { Action = "No se toca", Kind = "Sistema", Type = x.TypeLabel, Name = x.Name, Reason = x.Reason });
+                    Rows.Add(new CleanupRow { Action = "Not touched", Kind = "System", Type = x.TypeLabel, Name = x.Name, Reason = x.Reason });
         }
 
         private async Task Busy(string text, Func<Task> body)

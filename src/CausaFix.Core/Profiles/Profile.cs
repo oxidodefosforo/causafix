@@ -108,15 +108,24 @@ namespace CausaFix.Core.Profiles
     {
         public string Folder { get; }
 
+        /// <summary>
+        /// The folder is created when possible; if it cannot be (redirected or read-only AppData) the store still opens:
+        /// listing reports the problem and saving reports it when the user saves.
+        /// </summary>
         public ProfileStore(string folder)
         {
             Folder = folder;
-            Directory.CreateDirectory(folder);
+            try { Directory.CreateDirectory(folder); }
+            catch (Exception ex) { FolderError = "The profiles folder '" + folder + "' is not available: " + ex.Message; }
         }
+
+        /// <summary>Why the profiles folder could not be created (empty when it is available).</summary>
+        public string FolderError { get; } = string.Empty;
 
         public List<ExcelLinkProfile> List(List<string> errors = null)
         {
             var list = new List<ExcelLinkProfile>();
+            if (!Directory.Exists(Folder)) { if (FolderError.Length > 0) errors?.Add(FolderError); return list; }
             foreach (var f in Directory.GetFiles(Folder, "*.json"))
             {
                 try { list.Add(ProfileJson.Deserialize(File.ReadAllText(f, Encoding.UTF8))); }
@@ -130,6 +139,7 @@ namespace CausaFix.Core.Profiles
         public void Save(ExcelLinkProfile p, bool overwrite = true)
         {
             ValidateName(p.Name);
+            Directory.CreateDirectory(Folder);
             string path = PathFor(p.Name);
             if (!overwrite && File.Exists(path)) throw new IOException("A profile named '" + p.Name + "' already exists.");
             p.ModifiedUtc = DateTime.UtcNow;

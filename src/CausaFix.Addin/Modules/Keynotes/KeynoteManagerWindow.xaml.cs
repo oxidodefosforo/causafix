@@ -9,7 +9,7 @@ using CausaFix.Keynotes.ViewModels;
 
 namespace CausaFix.Addin.Modules.Keynotes
 {
-    public partial class KeynoteManagerWindow : Window
+    public partial class KeynoteManagerWindow : Window, CausaFix.Addin.Shared.ICausaFixToolWindow
     {
         private Point _dragStart;
         private KeynoteRow _dragRow;
@@ -26,9 +26,7 @@ namespace CausaFix.Addin.Modules.Keynotes
                 if (e.NewValue is KeynoteManagerViewModel n) n.CloseRequested += OnCloseRequested;
             };
             PreviewKeyDown += OnPreviewKeyDown;
-            // An exception of this tool on Revit's UI thread must not close Revit.
-            Dispatcher.UnhandledException += OnDispatcherException;
-            Closed += (s, e) => Dispatcher.UnhandledException -= OnDispatcherException;
+            // Unexpected UI-thread exceptions are handled once for every tool by Shared.Diagnostics.
         }
 
         public bool ForceClose { get; set; }
@@ -36,16 +34,6 @@ namespace CausaFix.Addin.Modules.Keynotes
 
         private void OnCloseRequested(object sender, EventArgs e) { _closingChecked = true; Dispatcher.BeginInvoke(new Action(Close)); }
 
-        private void OnDispatcherException(object sender, System.Windows.Threading.DispatcherUnhandledExceptionEventArgs e)
-        {
-            if (e.Handled) return;
-            string trace = e.Exception?.ToString() ?? string.Empty;
-            if (trace.IndexOf("CausaFix", StringComparison.Ordinal) < 0) return;
-            e.Handled = true;
-            Shared.Services.Log.Error("Keynote Manager: unhandled UI exception (Revit kept open)", e.Exception);
-            try { MessageBox.Show(this, "Keynote Manager hit an error (Revit is still open; your changes are still in the draft):\n\n" + e.Exception.Message, "CausaFixIt Keynote Manager", MessageBoxButton.OK, MessageBoxImage.Warning); }
-            catch (Exception) { }
-        }
 
         public async void Initialize()
         {

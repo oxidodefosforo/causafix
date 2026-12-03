@@ -23,6 +23,8 @@ using CausaFix.ProjectCleanup.ViewModels;
 using CausaFix.Addin.Modules.Keynotes;
 using CausaFix.Keynotes.Execution;
 using CausaFix.Keynotes.ViewModels;
+using CausaFix.Addin.Modules.ExcelLink;
+using CausaFix.ExcelLink;
 
 namespace CausaFix.Ui.Tests
 {
@@ -55,6 +57,7 @@ namespace CausaFix.Ui.Tests
                 ProjectSetupWindowRuleList();
                 ProjectCleanupWindowOpensAndCancels();
                 KeynoteManagerWindowRows();
+                ExcelLinkWindowOpens();
             }
             catch (Exception ex) { Fail("exception: " + ex); }
             Print();
@@ -132,6 +135,7 @@ namespace CausaFix.Ui.Tests
 
             var win = new ProjectSetupWindow { DataContext = vm, WindowStartupLocation = WindowStartupLocation.Manual, Left = 0, Top = 0, Topmost = true };
             win.Show(); win.Activate(); Pump(1200);
+            EnglishAndNotClipped(win, "Project Setup");
             try
             {
                 var list = (ListBox)win.FindName("ViewSetList");
@@ -233,10 +237,10 @@ namespace CausaFix.Ui.Tests
             public int Executions;
             public Task<CleanupCatalog> Analyze()
             {
-                var c = new CleanupCatalog { DocumentTitle = "UI test", DocumentKey = "d", ActiveViewId = 1, ActiveUniqueId = "u1", ActiveName = "3D trabajo", ActiveTypeLabel = "Vista 3D" };
-                c.Items.Add(new DocItem { Id = 1, UniqueId = "u1", Name = "3D trabajo", Kind = DocKind.View, TypeLabel = "Vista 3D" });
-                c.Items.Add(new DocItem { Id = 2, UniqueId = "u2", Name = "L01", Kind = DocKind.View, TypeLabel = "Planta" });
-                c.Items.Add(new DocItem { Id = 3, UniqueId = "u3", Name = "E-101", Kind = DocKind.Sheet, TypeLabel = "Plano", SheetNumber = "E-101" });
+                var c = new CleanupCatalog { DocumentTitle = "UI test", DocumentKey = "d", ActiveViewId = 1, ActiveUniqueId = "u1", ActiveName = "3D work", ActiveTypeLabel = "3D view" };
+                c.Items.Add(new DocItem { Id = 1, UniqueId = "u1", Name = "3D work", Kind = DocKind.View, TypeLabel = "3D view" });
+                c.Items.Add(new DocItem { Id = 2, UniqueId = "u2", Name = "L01", Kind = DocKind.View, TypeLabel = "Floor plan" });
+                c.Items.Add(new DocItem { Id = 3, UniqueId = "u3", Name = "E-101", Kind = DocKind.Sheet, TypeLabel = "Sheet", SheetNumber = "E-101" });
                 return Task.FromResult(c);
             }
             public Task<CleanupResult> Execute(string s, CleanupOptions o) { Executions++; return Task.FromResult(new CleanupResult { Stale = true }); }
@@ -259,13 +263,14 @@ namespace CausaFix.Ui.Tests
             win.Show(); win.Activate(); win.Initialize(); Pump(1000);
             try
             {
-                Check(vm.KeptView == "Se conservará: 3D trabajo — Vista 3D", "Project Cleanup shows the kept view (" + vm.KeptView + ")");
-                Check(vm.Rows.Count == 3 && vm.CountsText.StartsWith("Se eliminarán: 1 vista(s), 1 plano(s)", StringComparison.Ordinal), "review rows and counts (" + vm.CountsText + ")");
-                var cancel = Find<Button>(win, b => (b.Content as string) == "Cancelar");
-                Check(cancel != null, "Cancelar button present");
+                Check(vm.KeptView == "Kept: 3D work — 3D view", "Project Cleanup shows the kept view (" + vm.KeptView + ")");
+                Check(vm.Rows.Count == 3 && vm.CountsText.StartsWith("To delete: 1 view(s), 1 sheet(s)", StringComparison.Ordinal), "review rows and counts (" + vm.CountsText + ")");
+                EnglishAndNotClipped(win, "Project Cleanup");
+                var cancel = Find<Button>(win, b => (b.Content as string) == "Cancel");
+                Check(cancel != null, "Cancel button present");
                 if (cancel != null) Click(cancel);
                 Pump(300);
-                Check(closed && gw.Executions == 0, "Cancelar closes the window without deleting anything");
+                Check(closed && gw.Executions == 0, "Cancel closes the window without deleting anything");
             }
             finally { if (!closed) { win.ForceClose = true; win.Close(); Pump(100); } }
         }
@@ -291,6 +296,7 @@ namespace CausaFix.Ui.Tests
                 ListBoxItem Row(string key) => (ListBoxItem)tree.ItemContainerGenerator.ContainerFromItem(vm.Rows.First(r => r.Key == key));
                 TextBlock TextOf(string key) => Find<TextBlock>(Row(key), t => t.Text == vm.Rows.First(r => r.Key == key).Text);
 
+                EnglishAndNotClipped(win, "Keynote Manager");
                 Step("keynote: click text");
                 Click(TextOf("E-LTG-002"));
                 Check(vm.SelectedRow?.Key == "E-LTG-002" && Row("E-LTG-002").IsSelected, "click on the text selects E-LTG-002");
@@ -348,6 +354,89 @@ namespace CausaFix.Ui.Tests
                 Check(s.Gw.ReloadCount == 1, "no reload or model change while editing and closing");
             }
             finally { if (!closed) { win.ForceClose = true; win.Close(); Pump(100); } s.Dispose(); }
+        }
+
+        // ------------------------------------------------------------------ Excel Link window
+
+        /// <summary>
+        /// Opens the real Excel Link window (XAML, resources, converters, bindings, Loaded handlers) on the in-memory
+        /// gateway, as the command does: show, then initialise from the window's dispatcher. Binding errors are reported.
+        /// </summary>
+        private static void ExcelLinkWindowOpens()
+        {
+            Step("excel link: open");
+            var bindingErrors = new BindingErrorListener();
+            System.Diagnostics.PresentationTraceSources.Refresh();
+            System.Diagnostics.PresentationTraceSources.DataBindingSource.Listeners.Add(bindingErrors);
+            System.Diagnostics.PresentationTraceSources.DataBindingSource.Switch.Level = System.Diagnostics.SourceLevels.Error;
+            string root = Path.Combine(Path.GetTempPath(), "cf-ui-xl-" + Guid.NewGuid().ToString("N").Substring(0, 8));
+            var paths = new ModulePaths { ProfilesFolder = Path.Combine(root, "Profiles"), ReportsFolder = Path.Combine(root, "Reports"), SettingsFile = Path.Combine(root, "settings.json"), LogsFolder = Path.Combine(root, "Logs") };
+            var gw = new FakeGateway();
+            var win = new ExcelLinkWindow { WindowStartupLocation = WindowStartupLocation.Manual, Left = 0, Top = 0, Topmost = true };
+            var vm = new ExcelLinkViewModel(gw, new FakeDialogs(), paths);
+            win.Attach(vm, new CausaFix.Addin.Shared.WpfClipboard());
+            bool closed = false;
+            win.Closed += (s, e) => closed = true;
+            win.Show();
+            win.Dispatcher.BeginInvoke(DispatcherPriority.Loaded, new Action(win.Initialize));
+            Pump(2000);
+            try
+            {
+                Check(vm.DocumentTitle == gw.Identity.Title, "Excel Link opens on a first run (no settings or profiles) and binds the document (" + vm.DocumentTitle + ")");
+                Check(vm.ModelTab.Categories.Visible.Count > 0, "Excel Link lists the categories of the model (" + vm.ModelTab.Categories.Visible.Count + ")");
+                Check(Directory.Exists(paths.ProfilesFolder), "Excel Link created its profiles folder on the first run");
+                EnglishAndNotClipped(win, "Excel Link");
+                Report.Add("  INFO  Excel Link binding errors while opening: " + bindingErrors.Count + (bindingErrors.Count > 0 ? " — first: " + bindingErrors.First : ""));
+                win.Close(); Pump(300);
+                Check(closed, "Excel Link closes");
+                // Open and close again (the command allows one window at a time, reopened after closing).
+                var win2 = new ExcelLinkWindow { WindowStartupLocation = WindowStartupLocation.Manual, Left = 0, Top = 0 };
+                win2.Attach(new ExcelLinkViewModel(new FakeGateway(), new FakeDialogs(), paths), new CausaFix.Addin.Shared.WpfClipboard());
+                win2.Show(); win2.Dispatcher.BeginInvoke(DispatcherPriority.Loaded, new Action(win2.Initialize)); Pump(800);
+                win2.Close(); Pump(200);
+                Check(true, "Excel Link opens and closes a second time");
+            }
+            finally
+            {
+                if (!closed) { win.ForceClose = true; win.Close(); Pump(100); }
+                System.Diagnostics.PresentationTraceSources.DataBindingSource.Listeners.Remove(bindingErrors);
+                try { Directory.Delete(root, true); } catch (Exception) { }
+            }
+        }
+
+        private sealed class BindingErrorListener : System.Diagnostics.TraceListener
+        {
+            public int Count;
+            public string First = "";
+            public override void Write(string message) { }
+            public override void WriteLine(string message) { Count++; if (First.Length == 0) First = message; }
+        }
+
+        /// <summary>Visible texts of the window are English and button captions are not cut off.</summary>
+        private static void EnglishAndNotClipped(Window win, string tool)
+        {
+            win.UpdateLayout();
+            var spanish = new List<string>();
+            var clipped = new List<string>();
+            void Visit(DependencyObject d)
+            {
+                if (d == null) return;
+                string text = d is TextBlock tb ? tb.Text : d is ContentControl cc && cc.Content is string s ? s : d is HeaderedItemsControl hi && hi.Header is string h ? h : null;
+                if (d is FrameworkElement fe && fe.ToolTip is string tip && UiLanguageTests.IsSpanish(tip)) spanish.Add(tip);
+                if (!string.IsNullOrEmpty(text) && UiLanguageTests.IsSpanish(text)) spanish.Add(text);
+                if (d is Button b && b.IsVisible && b.Content is string caption && b.ActualWidth > 0)
+                {
+                    double need = caption.Split('\n').Max(l => new FormattedText(l, System.Globalization.CultureInfo.CurrentUICulture, FlowDirection.LeftToRight,
+                        new Typeface(b.FontFamily, b.FontStyle, b.FontWeight, b.FontStretch), b.FontSize, Brushes.Black, VisualTreeHelper.GetDpi(b).PixelsPerDip).Width)
+                        + b.Padding.Left + b.Padding.Right + b.BorderThickness.Left + b.BorderThickness.Right;
+                    if (need > b.ActualWidth + 0.5) clipped.Add("'" + caption + "' needs " + need.ToString("0") + " px, has " + b.ActualWidth.ToString("0"));
+                }
+                if (d is FrameworkElement f2 && f2.ContextMenu != null) foreach (var mi in f2.ContextMenu.Items.OfType<MenuItem>()) if (mi.Header is string mh && UiLanguageTests.IsSpanish(mh)) spanish.Add(mh);
+                for (int i = 0; i < VisualTreeHelper.GetChildrenCount(d); i++) Visit(VisualTreeHelper.GetChild(d, i));
+            }
+            Visit(win);
+            Check(spanish.Count == 0, tool + ": every visible text is English" + (spanish.Count > 0 ? " — Spanish: " + string.Join(" | ", spanish.Distinct().Take(5)) : ""));
+            Check(clipped.Count == 0, tool + ": no button caption is cut off" + (clipped.Count > 0 ? " — " + string.Join("; ", clipped.Take(5)) : ""));
         }
 
         // ------------------------------------------------------------------ helpers

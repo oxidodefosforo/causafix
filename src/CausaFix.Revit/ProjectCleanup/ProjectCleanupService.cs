@@ -30,7 +30,7 @@ namespace CausaFix.Revit.ProjectCleanup
         public Task<CleanupCatalog> Analyze() => _dispatcher.InvokeAsync(app =>
         {
             UIDocument uidoc = app.ActiveUIDocument;
-            if (uidoc?.Document == null) throw new DocumentChangedException("No hay ningún documento abierto en Revit.");
+            if (uidoc?.Document == null) throw new DocumentChangedException("There is no document open in Revit.");
             _session.Bind(uidoc.Document);                         // the cleanup always works on the active document
             return CleanupCatalogReader.Read(uidoc);
         });
@@ -38,7 +38,7 @@ namespace CausaFix.Revit.ProjectCleanup
         public Task<CleanupResult> Execute(string approvedSignature, CleanupOptions options) => _dispatcher.InvokeAsync(app =>
         {
             UIDocument uidoc = app.ActiveUIDocument;
-            if (uidoc?.Document == null) throw new DocumentChangedException("No hay ningún documento abierto en Revit.");
+            if (uidoc?.Document == null) throw new DocumentChangedException("There is no document open in Revit.");
             Document doc = uidoc.Document;
             bool sameDocument = _session.IsBound && DocumentIdentityReader.SessionKey(doc) == _session.DocumentKey;
 
@@ -61,11 +61,11 @@ namespace CausaFix.Revit.ProjectCleanup
             };
             if (!plan.CanRun)
             {
-                result.Failure = string.IsNullOrEmpty(plan.BlockedReason) ? "No hay documentación que eliminar." : plan.BlockedReason;
+                result.Failure = string.IsNullOrEmpty(plan.BlockedReason) ? "There is no documentation to delete." : plan.BlockedReason;
                 result.Summary = result.Failure;
                 return result;
             }
-            if (doc.IsModifiable) { result.Failure = "Hay otra transacción abierta en Revit: termínala antes de limpiar."; result.Summary = result.Failure; return result; }
+            if (doc.IsModifiable) { result.Failure = "Another transaction is open in Revit: finish it before cleaning up."; result.Summary = result.Failure; return result; }
 
             var toDelete = new HashSet<long>(plan.ToDelete.Select(e => e.Item.Id));
             CloseOpenViews(uidoc, toDelete, cat.ActiveViewId, result);
@@ -81,7 +81,7 @@ namespace CausaFix.Revit.ProjectCleanup
             {
                 group.Start();
                 bool commitGroup = false;
-                using (var t = new Transaction(doc, "CausaFixIt Project Cleanup: eliminar documentación"))
+                using (var t = new Transaction(doc, "CausaFixIt Project Cleanup: delete documentation"))
                 {
                     FailureHandlingOptions fho = t.GetFailureHandlingOptions();
                     fho.SetFailuresPreprocessor(collector);
@@ -90,7 +90,7 @@ namespace CausaFix.Revit.ProjectCleanup
                     t.Start();
                     CleanupRunner.RunOutcome run;
                     try { run = CleanupRunner.Run(plan, new DeleteHost(doc), outOfScope, documentary, result); }
-                    catch (Exception ex) { run = new CleanupRunner.RunOutcome { Failure = "Error inesperado: " + ex.GetType().Name + ": " + ex.Message }; }
+                    catch (Exception ex) { run = new CleanupRunner.RunOutcome { Failure = "Unexpected error: " + ex.GetType().Name + ": " + ex.Message }; }
 
                     if (!run.Ok)
                     {
@@ -101,14 +101,14 @@ namespace CausaFix.Revit.ProjectCleanup
                     else
                     {
                         TransactionStatus status = t.Commit();
-                        result.TransactionStatus = status + (collector.HadErrors ? " (Revit informó errores)" : "");
+                        result.TransactionStatus = status + (collector.HadErrors ? " (Revit reported errors)" : "");
                         if (status != TransactionStatus.Committed || collector.HadErrors)
-                            result.MarkRolledBack("Revit revirtió la transacción (" + status + ")" + (collector.Messages.Count > 0 ? ": " + string.Join(" | ", collector.Messages) : "."));
+                            result.MarkRolledBack("Revit rolled back the transaction (" + status + ")" + (collector.Messages.Count > 0 ? ": " + string.Join(" | ", collector.Messages) : "."));
                         else
                         {
                             // After commit, before closing the group: the active view and every protected element must exist.
                             var missing = plan.ProtectedIds.Where(id => doc.GetElement(RevitCompat.Id(id)) == null).ToList();
-                            if (missing.Count > 0) result.MarkRolledBack("Tras el commit faltan " + missing.Count + " elemento(s) protegido(s) (ids " + string.Join(", ", missing.Take(5)) + "): se revierte todo.");
+                            if (missing.Count > 0) result.MarkRolledBack("After the commit " + missing.Count + " protected element(s) are missing (ids " + string.Join(", ", missing.Take(5)) + "): everything is rolled back.");
                             else commitGroup = true;
                         }
                     }
@@ -118,7 +118,7 @@ namespace CausaFix.Revit.ProjectCleanup
                     TransactionStatus gs = group.Assimilate();
                     result.GroupStatus = gs.ToString();
                     if (gs == TransactionStatus.Committed) result.Committed = true;
-                    else result.MarkRolledBack("El TransactionGroup no se confirmó (" + gs + ").");
+                    else result.MarkRolledBack("The TransactionGroup was not committed (" + gs + ").");
                 }
                 else result.GroupStatus = group.RollBack().ToString();
             }
@@ -126,15 +126,15 @@ namespace CausaFix.Revit.ProjectCleanup
             result.FinishedUtc = DateTime.UtcNow;
             var kept = result.Items.Where(i => i.Outcome == ItemOutcome.Preserved && i.Id != cat.ActiveViewId).ToList();
             result.Summary = result.Committed
-                ? "Eliminado: " + result.Deleted(DocKind.View) + " vista(s), " + result.Deleted(DocKind.Sheet) + " plano(s), " + result.Deleted(DocKind.Schedule) + " schedule(s), " +
-                  result.Deleted(DocKind.Legend) + " leyenda(s)" + (result.Deleted(DocKind.PanelSchedule) > 0 ? ", " + result.Deleted(DocKind.PanelSchedule) + " panel schedule(s)" : "") +
+                ? "Deleted: " + result.Deleted(DocKind.View) + " view(s), " + result.Deleted(DocKind.Sheet) + " sheet(s), " + result.Deleted(DocKind.Schedule) + " schedule(s), " +
+                  result.Deleted(DocKind.Legend) + " legend(s)" + (result.Deleted(DocKind.PanelSchedule) > 0 ? ", " + result.Deleted(DocKind.PanelSchedule) + " panel schedule(s)" : "") +
                   (result.Deleted(DocKind.CadLink) + result.Deleted(DocKind.CadImport) > 0 ? ", " + (result.Deleted(DocKind.CadLink) + result.Deleted(DocKind.CadImport)) + " CAD" : "") +
-                  (result.Deleted(DocKind.RevitLink) > 0 ? ", " + result.Deleted(DocKind.RevitLink) + " vínculo(s) de Revit" : "") +
-                  (result.Deleted(DocKind.Image) > 0 ? ", " + result.Deleted(DocKind.Image) + " imagen(es)" : "") +
-                  " y " + result.DependentTotal + " elemento(s) dependientes. Se conservó " + result.KeptView +
-                  (kept.Count == 0 ? "." : " y " + kept.Count + " elemento(s) más: " + string.Join(", ", kept.Take(8).Select(k => k.Name)) + (kept.Count > 8 ? "…" : "") + ".") +
-                  " Un solo Deshacer en Revit lo revierte. El modelo no se ha guardado."
-                : "No se aplicó la limpieza: no se eliminó nada. " + result.Failure;
+                  (result.Deleted(DocKind.RevitLink) > 0 ? ", " + result.Deleted(DocKind.RevitLink) + " Revit link(s)" : "") +
+                  (result.Deleted(DocKind.Image) > 0 ? ", " + result.Deleted(DocKind.Image) + " image(s)" : "") +
+                  " and " + result.DependentTotal + " dependent element(s). Kept: " + result.KeptView +
+                  (kept.Count == 0 ? "." : " and " + kept.Count + " more item(s): " + string.Join(", ", kept.Take(8).Select(k => k.Name)) + (kept.Count > 8 ? "…" : "") + ".") +
+                  " A single Undo in Revit reverts it. The model has not been saved."
+                : "The cleanup was not applied: nothing was deleted. " + result.Failure;
             Trace?.Invoke("Project Cleanup: " + (result.Committed ? "committed" : "rolled back") + " – " + result.Summary);
             return result;
         });
@@ -150,7 +150,7 @@ namespace CausaFix.Revit.ProjectCleanup
                 if (id == activeId || !toDelete.Contains(id)) continue;
                 string name = uidoc.Document.GetElement(uv.ViewId)?.Name ?? id.ToString();
                 try { uv.Close(); result.ClosedViews.Add(name); }
-                catch (Exception ex) { result.ClosedViews.Add(name + " (no se pudo cerrar: " + ex.Message + ")"); }
+                catch (Exception ex) { result.ClosedViews.Add(name + " (could not be closed: " + ex.Message + ")"); }
             }
         }
 
@@ -184,17 +184,17 @@ namespace CausaFix.Revit.ProjectCleanup
                 if (RevitCompat.IsValid(ov)) continue;                                   // view-owned: documentary
                 if (IsLine(e)) continue;                                                 // model/detail lines: always deletable
                 string label = null;
-                if (e is Level) label = "Nivel '" + e.Name + "'";
-                else if (e is Grid) label = "Eje '" + e.Name + "'";
-                else if (e is ReferencePlane) label = "Plano de referencia";
-                else if (e is RevitLinkInstance) label = "Vínculo '" + e.Name + "'";
-                else if (e is ElectricalSystem) label = "Circuito '" + e.Name + "'";
+                if (e is Level) label = "Level '" + e.Name + "'";
+                else if (e is Grid) label = "Grid '" + e.Name + "'";
+                else if (e is ReferencePlane) label = "Reference plane";
+                else if (e is RevitLinkInstance) label = "Link '" + e.Name + "'";
+                else if (e is ElectricalSystem) label = "Circuit '" + e.Name + "'";
                 else if (e.Category != null && e.Category.CategoryType == CategoryType.Model && !DocumentaryCategories.Contains(CategoryName(e.Category)))
                     label = e.Category.Name + " '" + e.Name + "'";
                 if (label != null) d[RevitCompat.Value(e.Id)] = label;
             }
-            foreach (Element e in new FilteredElementCollector(doc).WhereElementIsElementType()) d[RevitCompat.Value(e.Id)] = "Tipo '" + e.Name + "'";
-            foreach (Element e in new FilteredElementCollector(doc).OfClass(typeof(Family))) d[RevitCompat.Value(e.Id)] = "Familia '" + e.Name + "'";
+            foreach (Element e in new FilteredElementCollector(doc).WhereElementIsElementType()) d[RevitCompat.Value(e.Id)] = "Type '" + e.Name + "'";
+            foreach (Element e in new FilteredElementCollector(doc).OfClass(typeof(Family))) d[RevitCompat.Value(e.Id)] = "Family '" + e.Name + "'";
             foreach (Element e in new FilteredElementCollector(doc).OfClass(typeof(Material))) d[RevitCompat.Value(e.Id)] = "Material '" + e.Name + "'";
             return d;
         }
@@ -206,31 +206,31 @@ namespace CausaFix.Revit.ProjectCleanup
             foreach (Element e in new FilteredElementCollector(doc).WhereElementIsNotElementType())
             {
                 string kind = null;
-                if (IsLine(e)) kind = "Líneas (de modelo y de detalle)";
+                if (IsLine(e)) kind = "Lines (model and detail)";
                 else if (e is Viewport) kind = "Viewports";
-                else if (e is ImportInstance) kind = "Instancias de CAD";
-                else if (e is RevitLinkInstance) kind = "Instancias de vínculos Revit";
-                else if (e is ImageInstance) kind = "Instancias de imagen";
-                else if (e is ScheduleSheetInstance) kind = "Colocaciones de schedules";
-                else if (e is PanelScheduleSheetInstance) kind = "Colocaciones de panel schedules";
-                else if (e is ElevationMarker) kind = "Marcadores de alzado";
-                else if (e is View) kind = "Vistas dependientes / asociadas";
+                else if (e is ImportInstance) kind = "CAD instances";
+                else if (e is RevitLinkInstance) kind = "Revit link instances";
+                else if (e is ImageInstance) kind = "Image instances";
+                else if (e is ScheduleSheetInstance) kind = "Schedule placements";
+                else if (e is PanelScheduleSheetInstance) kind = "Panel schedule placements";
+                else if (e is ElevationMarker) kind = "Elevation markers";
+                else if (e is View) kind = "Dependent / associated views";
                 else
                 {
                     string c = CategoryName(e.Category);
-                    if (c == "OST_Areas") kind = "Áreas";
-                    else if (c == "OST_TitleBlocks") kind = "Cajetines de los planos";
-                    else if (c == "OST_Viewers" || c == "OST_Cameras" || c == "OST_Elev" || c == "OST_Sections" || c == "OST_Callouts") kind = "Marcadores y cámaras de vista";
+                    if (c == "OST_Areas") kind = "Areas";
+                    else if (c == "OST_TitleBlocks") kind = "Sheet title blocks";
+                    else if (c == "OST_Viewers" || c == "OST_Cameras" || c == "OST_Elev" || c == "OST_Sections" || c == "OST_Callouts") kind = "View markers and cameras";
                     else
                     {
                         ElementId ov;
                         try { ov = e.OwnerViewId; } catch (Exception) { continue; }
-                        if (RevitCompat.IsValid(ov)) kind = "Anotaciones y detalles propios de las vistas";
+                        if (RevitCompat.IsValid(ov)) kind = "Annotations and details owned by the views";
                     }
                 }
                 if (kind != null) d[RevitCompat.Value(e.Id)] = kind;
             }
-            foreach (Element e in new FilteredElementCollector(doc).OfClass(typeof(RevitLinkType))) d[RevitCompat.Value(e.Id)] = "Vínculos Revit anidados";
+            foreach (Element e in new FilteredElementCollector(doc).OfClass(typeof(RevitLinkType))) d[RevitCompat.Value(e.Id)] = "Nested Revit links";
             return d;
         }
 

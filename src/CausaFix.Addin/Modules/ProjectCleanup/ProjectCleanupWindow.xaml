@@ -34,7 +34,7 @@
                     <TextBlock Text="Project Cleanup" Foreground="White" FontSize="16" FontWeight="SemiBold" VerticalAlignment="Center" />
                     <TextBlock Text="{Binding DocumentTitle}" Foreground="#B9C6D1" Margin="18,0,0,0" VerticalAlignment="Center" />
                 </StackPanel>
-                <TextBlock DockPanel.Dock="Right" Text="Eliminar documentación conservando la vista activa" Foreground="#B9C6D1" VerticalAlignment="Center" />
+                <TextBlock DockPanel.Dock="Right" Text="Delete documentation, keeping the active view" Foreground="#B9C6D1" VerticalAlignment="Center" />
             </DockPanel>
         </Border>
 
@@ -45,18 +45,18 @@
             </Border>
             <!-- Optional extras: off by default; each change rebuilds the review (nothing is deleted until the button). -->
             <WrapPanel Margin="0,8,0,0">
-                <TextBlock Text="Borrar también:" FontWeight="SemiBold" VerticalAlignment="Center" Margin="0,0,10,0" />
+                <TextBlock Text="Also delete:" FontWeight="SemiBold" VerticalAlignment="Center" Margin="0,0,10,0" />
                 <CheckBox IsChecked="{Binding DeleteCad}" Margin="0,0,16,0" VerticalAlignment="Center"
-                          ToolTip="CAD vinculados e importados (CADLinkType con todas sus instancias). Los archivos DWG/DGN no se tocan.">
-                    <TextBlock><Run Text="CAD (vinculados e importados) " /><Run Text="{Binding CadAvailable, Mode=OneWay}" Foreground="#6B7680" /></TextBlock>
+                          ToolTip="Linked and imported CAD (CADLinkType with all its instances). The DWG/DGN files are not touched.">
+                    <TextBlock><Run Text="CAD (linked and imported) " /><Run Text="{Binding CadAvailable, Mode=OneWay}" Foreground="#6B7680" /></TextBlock>
                 </CheckBox>
                 <CheckBox IsChecked="{Binding DeleteRevitLinks}" Margin="0,0,16,0" VerticalAlignment="Center"
-                          ToolTip="Quita los vínculos de Revit (RevitLinkType con sus instancias y vínculos anidados). Los archivos .rvt no se tocan.">
-                    <TextBlock><Run Text="Vínculos de Revit " /><Run Text="{Binding LinksAvailable, Mode=OneWay}" Foreground="#6B7680" /></TextBlock>
+                          ToolTip="Removes Revit links (RevitLinkType with its instances and nested links). The .rvt files are not touched.">
+                    <TextBlock><Run Text="Revit links " /><Run Text="{Binding LinksAvailable, Mode=OneWay}" Foreground="#6B7680" /></TextBlock>
                 </CheckBox>
                 <CheckBox IsChecked="{Binding DeleteImages}" VerticalAlignment="Center"
-                          ToolTip="Imágenes raster (ImageType con todas sus instancias en vistas y planos).">
-                    <TextBlock><Run Text="Imágenes " /><Run Text="{Binding ImagesAvailable, Mode=OneWay}" Foreground="#6B7680" /></TextBlock>
+                          ToolTip="Raster images (ImageType with all its instances in views and sheets).">
+                    <TextBlock><Run Text="Images " /><Run Text="{Binding ImagesAvailable, Mode=OneWay}" Foreground="#6B7680" /></TextBlock>
                 </CheckBox>
             </WrapPanel>
             <TextBlock Text="{Binding CountsText}" FontWeight="SemiBold" Margin="0,8,0,0" TextWrapping="Wrap" />
@@ -64,7 +64,7 @@
                        Visibility="{Binding BlockedReason, Converter={StaticResource TextToVis}}" />
             <Border Background="#FFF2CC" BorderBrush="#E0A800" BorderThickness="1" Padding="8,4" Margin="0,6,0,0"
                     Visibility="{Binding StaleNotice, Converter={StaticResource BoolToVis}}">
-                <TextBlock Text="El documento o la vista activa cambiaron: este es el análisis actualizado. Revísalo y confirma de nuevo." TextWrapping="Wrap" />
+                <TextBlock Text="The document or the active view changed: this is the updated analysis. Review it and confirm again." TextWrapping="Wrap" />
             </Border>
         </StackPanel>
 
@@ -77,22 +77,22 @@
             </Grid.ColumnDefinitions>
             <DockPanel>
                 <StackPanel DockPanel.Dock="Top" Orientation="Horizontal" Margin="0,0,0,4">
-                    <TextBlock Text="Mostrar" VerticalAlignment="Center" Margin="0,0,6,0" />
+                    <TextBlock Text="Show" VerticalAlignment="Center" Margin="0,0,6,0" />
                     <ComboBox Width="170" ItemsSource="{Binding Filters}" SelectedItem="{Binding Filter}">
                         <ComboBox.ItemTemplate>
                             <DataTemplate>
-                                <TextBlock x:Name="T" Text="Todo" />
+                                <TextBlock x:Name="T" Text="All" />
                                 <DataTemplate.Triggers>
-                                    <DataTrigger Binding="{Binding}" Value="ToDelete"><Setter TargetName="T" Property="Text" Value="Se eliminan" /></DataTrigger>
-                                    <DataTrigger Binding="{Binding}" Value="Preserved"><Setter TargetName="T" Property="Text" Value="Se conservan" /></DataTrigger>
-                                    <DataTrigger Binding="{Binding}" Value="NotDocumentation"><Setter TargetName="T" Property="Text" Value="Sistema (no se tocan)" /></DataTrigger>
+                                    <DataTrigger Binding="{Binding}" Value="ToDelete"><Setter TargetName="T" Property="Text" Value="To delete" /></DataTrigger>
+                                    <DataTrigger Binding="{Binding}" Value="Preserved"><Setter TargetName="T" Property="Text" Value="Kept" /></DataTrigger>
+                                    <DataTrigger Binding="{Binding}" Value="NotDocumentation"><Setter TargetName="T" Property="Text" Value="System (not touched)" /></DataTrigger>
                                 </DataTemplate.Triggers>
                             </DataTemplate>
                         </ComboBox.ItemTemplate>
                     </ComboBox>
                 </StackPanel>
                 <TabControl>
-                    <TabItem Header="Revisión">
+                    <TabItem Header="Review">
                         <DataGrid ItemsSource="{Binding Rows}" AutoGenerateColumns="False" IsReadOnly="True" HeadersVisibility="Column"
                                   GridLinesVisibility="Horizontal" HorizontalGridLinesBrush="#E3E7EA" RowHeight="24" CanUserAddRows="False">
                             <DataGrid.RowStyle>
@@ -103,27 +103,27 @@
                                 </Style>
                             </DataGrid.RowStyle>
                             <DataGrid.Columns>
-                                <DataGridTextColumn Header="Acción" Binding="{Binding Action}" Width="150" />
-                                <DataGridTextColumn Header="Clase" Binding="{Binding Kind}" Width="90" />
-                                <DataGridTextColumn Header="Tipo" Binding="{Binding Type}" Width="150" />
-                                <DataGridTextColumn Header="Número" Binding="{Binding Number}" Width="70" />
-                                <DataGridTextColumn Header="Nombre" Binding="{Binding Name}" Width="220" />
-                                <DataGridTextColumn Header="Motivo" Binding="{Binding Reason}" Width="*" />
+                                <DataGridTextColumn Header="Action" Binding="{Binding Action}" Width="150" />
+                                <DataGridTextColumn Header="Class" Binding="{Binding Kind}" Width="90" />
+                                <DataGridTextColumn Header="Type" Binding="{Binding Type}" Width="150" />
+                                <DataGridTextColumn Header="Number" Binding="{Binding Number}" Width="70" />
+                                <DataGridTextColumn Header="Name" Binding="{Binding Name}" Width="220" />
+                                <DataGridTextColumn Header="Reason" Binding="{Binding Reason}" Width="*" />
                             </DataGrid.Columns>
                         </DataGrid>
                     </TabItem>
-                    <TabItem Header="Resultado" IsEnabled="{Binding HasResult}" IsSelected="{Binding HasResult, Mode=OneWay}">
+                    <TabItem Header="Result" IsEnabled="{Binding HasResult}" IsSelected="{Binding HasResult, Mode=OneWay}">
                         <DockPanel>
                             <TextBlock DockPanel.Dock="Top" Text="{Binding ResultSummary}" FontWeight="SemiBold" TextWrapping="Wrap" Margin="0,0,0,6" />
                             <DataGrid ItemsSource="{Binding ResultRows}" AutoGenerateColumns="False" IsReadOnly="True" HeadersVisibility="Column"
                                       GridLinesVisibility="Horizontal" HorizontalGridLinesBrush="#E3E7EA" RowHeight="24" CanUserAddRows="False">
                                 <DataGrid.Columns>
-                                    <DataGridTextColumn Header="Resultado" Binding="{Binding Action}" Width="170" />
-                                    <DataGridTextColumn Header="Clase" Binding="{Binding Kind}" Width="90" />
-                                    <DataGridTextColumn Header="Tipo" Binding="{Binding Type}" Width="150" />
-                                    <DataGridTextColumn Header="Número" Binding="{Binding Number}" Width="70" />
-                                    <DataGridTextColumn Header="Nombre" Binding="{Binding Name}" Width="220" />
-                                    <DataGridTextColumn Header="Mensaje" Binding="{Binding Reason}" Width="*" />
+                                    <DataGridTextColumn Header="Result" Binding="{Binding Action}" Width="170" />
+                                    <DataGridTextColumn Header="Class" Binding="{Binding Kind}" Width="90" />
+                                    <DataGridTextColumn Header="Type" Binding="{Binding Type}" Width="150" />
+                                    <DataGridTextColumn Header="Number" Binding="{Binding Number}" Width="70" />
+                                    <DataGridTextColumn Header="Name" Binding="{Binding Name}" Width="220" />
+                                    <DataGridTextColumn Header="Message" Binding="{Binding Reason}" Width="*" />
                                 </DataGrid.Columns>
                             </DataGrid>
                         </DockPanel>
@@ -133,20 +133,20 @@
 
             <ScrollViewer Grid.Column="2" VerticalScrollBarVisibility="Auto">
                 <StackPanel>
-                    <TextBlock Text="Consecuencias previstas" FontWeight="SemiBold" />
+                    <TextBlock Text="Expected consequences" FontWeight="SemiBold" />
                     <ItemsControl ItemsSource="{Binding Consequences}" Margin="0,2,0,8">
                         <ItemsControl.ItemTemplate>
                             <DataTemplate><TextBlock Text="{Binding StringFormat='• {0}'}" TextWrapping="Wrap" Margin="0,1" /></DataTemplate>
                         </ItemsControl.ItemTemplate>
                     </ItemsControl>
-                    <TextBlock Text="Notas" FontWeight="SemiBold" />
+                    <TextBlock Text="Notes" FontWeight="SemiBold" />
                     <ItemsControl ItemsSource="{Binding Notes}" Margin="0,2,0,8">
                         <ItemsControl.ItemTemplate>
                             <DataTemplate><TextBlock Text="{Binding StringFormat='• {0}'}" TextWrapping="Wrap" Margin="0,1" /></DataTemplate>
                         </ItemsControl.ItemTemplate>
                     </ItemsControl>
                     <TextBlock Style="{StaticResource Hint}" TextWrapping="Wrap"
-                               Text="No se ejecuta Purge Unused ni se borran niveles, ejes, elementos del modelo, familias, paneles, circuitos ni materiales. CAD, vínculos de Revit e imágenes solo se eliminan si marcas su opción (sus archivos externos nunca se tocan); los que tienen una instancia en la vista activa o en una vista conservada se mantienen. Las plantillas de vista y de panel schedule se conservan. El borrado es atómico y queda como un solo Deshacer; el modelo no se guarda ni se sincroniza." />
+                               Text="Purge Unused is not run, and levels, grids, model elements, families, panels, circuits and materials are not deleted. CAD, Revit links and images are deleted only when their option is checked (their external files are never touched); those with an instance in the active view or in a kept view are kept. View templates and panel schedule templates are kept. The deletion is a single operation and a single Undo; the model is not saved or synchronized." />
                 </StackPanel>
             </ScrollViewer>
         </Grid>
@@ -161,12 +161,12 @@
 
         <!-- Buttons -->
         <DockPanel Grid.Row="4" Margin="12,6,12,10">
-            <Button DockPanel.Dock="Left" Content="Abrir informe" Command="{Binding OpenReportCommand}" />
+            <Button DockPanel.Dock="Left" Content="Open report" Command="{Binding OpenReportCommand}" />
             <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" HorizontalAlignment="Right">
-                <Button Content="Actualizar análisis" Command="{Binding RefreshCommand}" ToolTip="Vuelve a leer el documento y la vista activa (no cambia nada)" />
+                <Button Content="Refresh analysis" Command="{Binding RefreshCommand}" ToolTip="Reads the document and the active view again (changes nothing)" />
                 <Button x:Name="DeleteButton" Content="{Binding DeleteButtonText}" Command="{Binding DeleteCommand}" Style="{StaticResource Primary}" Background="#B03A2E" BorderBrush="#B03A2E"
-                        ToolTip="Confirmación final: elimina exactamente el alcance mostrado, en una sola operación (un Deshacer)" />
-                <Button Content="Cancelar" Command="{Binding CancelCommand}" IsCancel="True" ToolTip="Cierra sin cambiar nada" />
+                        ToolTip="Final confirmation: deletes exactly the scope shown, in a single operation (one Undo)" />
+                <Button Content="Cancel" Command="{Binding CancelCommand}" IsCancel="True" ToolTip="Closes without changing anything" />
             </StackPanel>
         </DockPanel>
     </Grid>

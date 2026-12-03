@@ -42,23 +42,26 @@ namespace CausaFix.Addin.Modules.ExcelLink
 
         public Result Execute(ExternalCommandData commandData, ref string message, Autodesk.Revit.DB.ElementSet elements)
         {
-            try
+            if (_window != null)
             {
-                if (_window != null)
-                {
-                    if (_window.WindowState == WindowState.Minimized) _window.WindowState = WindowState.Normal;
-                    _window.Activate();
-                    return Result.Succeeded;
-                }
-
-                Services.Log.Info("Excel Link: command start (" + Services.LoadedBuild + ", Revit " + commandData.Application.Application.VersionNumber +
-                                  " " + commandData.Application.Application.VersionBuild + ")");
-                var dispatcher = new RevitDispatcher();
-                var service = new ExcelLinkService(dispatcher);
+                if (_window.WindowState == WindowState.Minimized) _window.WindowState = WindowState.Normal;
+                _window.Activate();
+                return Result.Succeeded;
+            }
+            RevitDispatcher dispatcher = null;
+            ExcelLinkService service = null;
+            var result = ToolLauncher.Open("Excel Link", commandData, ref message, step =>
+            {
+                step("creating the API dispatcher (ExternalEvent)");
+                dispatcher = new RevitDispatcher();
+                service = new ExcelLinkService(dispatcher);
+                step("building the window (XAML)");
                 var window = new ExcelLinkWindow();
+                step("reading settings and profiles");
                 var vm = new ExcelLinkViewModel(service, new WpfDialogs(window), Services.Paths);
+                step("binding the window");
                 window.Attach(vm, new WpfClipboard());
-                Services.SetOwner(window, commandData.Application);
+                Diagnostics.RegisterWindow(window, "CausaFix.Addin.Modules.ExcelLink", "CausaFix.ExcelLink.");
 
                 Action<string> onClosing = null;
                 onClosing = title =>
@@ -72,24 +75,23 @@ namespace CausaFix.Addin.Modules.ExcelLink
                     }));
                 };
                 App.DocumentClosing += onClosing;
+                var svc = service;
                 window.Closed += (s, e) =>
                 {
                     App.DocumentClosing -= onClosing;
-                    service.Dispose();
+                    svc.Dispose();
                     _window = null;
+                    Diagnostics.Step("Excel Link", "window closed");
                 };
-
                 _window = window;
-                window.Show();
-                window.Initialize();
-                return Result.Succeeded;
-            }
-            catch (Exception ex)
+                return window;
+            }, w => ((ExcelLinkWindow)w).Initialize());
+            if (result != Result.Succeeded)
             {
-                Services.Log.Error("Excel Link failed to open", ex);
-                message = ex.Message;
-                return Result.Failed;
+                _window = null;
+                try { service?.Dispose(); if (service == null) dispatcher?.Dispose(); } catch (Exception) { }
             }
+            return result;
         }
     }
 }

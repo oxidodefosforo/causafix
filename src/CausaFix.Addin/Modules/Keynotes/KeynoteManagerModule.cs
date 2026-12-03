@@ -51,21 +51,24 @@ namespace CausaFix.Addin.Modules.Keynotes
 
         public Result Execute(ExternalCommandData commandData, ref string message, Autodesk.Revit.DB.ElementSet elements)
         {
-            try
+            if (_window != null)
             {
-                if (_window != null)
-                {
-                    if (_window.WindowState == WindowState.Minimized) _window.WindowState = WindowState.Normal;
-                    _window.Activate();
-                    return Result.Succeeded;
-                }
-                Services.Log.Info("Keynote Manager: command start (" + Services.LoadedBuild + ", Revit " + commandData.Application.Application.VersionNumber + ")");
-                var dispatcher = new RevitDispatcher();
-                var service = new KeynoteService(dispatcher) { Trace = m => Services.Log.Info(m) };
+                if (_window.WindowState == WindowState.Minimized) _window.WindowState = WindowState.Normal;
+                _window.Activate();
+                return Result.Succeeded;
+            }
+            KeynoteService service = null;
+            RevitDispatcher dispatcher = null;
+            var result = ToolLauncher.Open("Keynote Manager", commandData, ref message, step =>
+            {
+                step("creating the API dispatcher (ExternalEvent)");
+                dispatcher = new RevitDispatcher();
+                service = new KeynoteService(dispatcher) { Trace = m => Services.Log.Info(m) };
+                step("building the window (XAML)");
                 var window = new KeynoteManagerWindow();
                 var vm = new KeynoteManagerViewModel(service, new KeynoteDialogs(window), CreateStore(), m => Services.Log.Info(m));
                 window.DataContext = vm;
-                Services.SetOwner(window, commandData.Application);
+                Diagnostics.RegisterWindow(window, "CausaFix.Addin.Modules.Keynotes", "CausaFix.Keynotes.", "CausaFix.Revit.Keynotes");
 
                 string title = commandData.Application.ActiveUIDocument?.Document?.Title ?? string.Empty;
                 window.Title = "CausaFixIt · Keynote Manager — " + title;
@@ -77,24 +80,23 @@ namespace CausaFix.Addin.Modules.Keynotes
                     window.Dispatcher.BeginInvoke(new Action(() => { window.ForceClose = true; window.Close(); }));
                 };
                 App.DocumentClosing += onClosing;
+                var svc = service;
                 window.Closed += (s, e) =>
                 {
                     App.DocumentClosing -= onClosing;
                     vm.Detach();
-                    service.Dispose();
+                    svc.Dispose();
                     _window = null;
                 };
                 _window = window;
-                window.Show();
-                window.Initialize();
-                return Result.Succeeded;
-            }
-            catch (Exception ex)
+                return window;
+            }, w => ((KeynoteManagerWindow)w).Initialize());
+            if (result != Result.Succeeded)
             {
-                Services.Log.Error("Keynote Manager failed to open", ex);
-                message = ex.Message;
-                return Result.Failed;
+                _window = null;
+                try { service?.Dispose(); if (service == null) dispatcher?.Dispose(); } catch (Exception) { }
             }
+            return result;
         }
     }
 }

@@ -42,7 +42,13 @@
   </ItemGroup>
 
   <ItemGroup Condition="'$(UseRevitNuGet)' == 'true'">
-    <PackageReference Include="Nice3point.Revit.Api.RevitAPI" Version="$(RevitVersion).*" ExcludeAssets="runtime" PrivateAssets="all" />
-    <PackageReference Include="Nice3point.Revit.Api.RevitAPIUI" Version="$(RevitVersion).*" ExcludeAssets="runtime" PrivateAssets="all" />
+    <!--
+      Lowest reference package of the year (NuGet resolves the lowest available version >= Revit<year>.0.0), so the
+      add-in references the RevitAPI assembly version of the first release of that year. A floating "<year>.*" picked
+      the latest update (for example RevitAPI 25.4.60.0), which .NET 8 may refuse to bind on earlier updates of the
+      same year. The API surface used here also exists in Revit 2024, so nothing newer is needed.
+    -->
+    <PackageReference Include="Nice3point.Revit.Api.RevitAPI" Version="$(RevitVersion).0.0" ExcludeAssets="runtime" PrivateAssets="all" />
+    <PackageReference Include="Nice3point.Revit.Api.RevitAPIUI" Version="$(RevitVersion).0.0" ExcludeAssets="runtime" PrivateAssets="all" />
   </ItemGroup>
 </Project>

@@ -54,6 +54,30 @@ Tercera herramienta («Eliminar documentación conservando la vista activa»). P
   - comprobación WPF en CI (ventana real, vista conservada, recuentos, «Cancelar» sin cambios).
 - Pendiente en Revit (§5 de la guía): cascadas reales, colocaciones de schedules segmentados y panel schedules, cierre de vistas abiertas, rollback con un error real y el Deshacer.
 
+## Cierre de Revit al abrir Excel Link e interfaz en inglés (versión 0.4.3)
+
+Investigación y cambios en `docs/EXCEL_LINK_CRASH.md`.
+
+**Confirmado:**
+- Excel Link era la única ventana sin protección en el hilo de interfaz.
+- La 2025 se compilaba contra RevitAPI 25.4.60.0 (paquete de referencia flotante).
+- Una carpeta de perfiles no disponible impedía abrir Excel Link.
+- Revit 2025.5 y 2026.5 pasan a .NET 10; no se encontró ninguna incompatibilidad concreta.
+
+**Cambios:**
+- Diagnóstico de entorno y pasos de apertura en el log.
+- Protección única del hilo de interfaz que cierra la herramienta afectada.
+- Carga iniciada desde el dispatcher de la ventana.
+- RevitAPI de referencia fijado a la versión más baja de cada año.
+- `ProfileStore` tolera una carpeta de perfiles no disponible.
+- Instalador con log, verificación de copia y aviso de manifiestos duplicados.
+- Project Cleanup y el resto de textos, en inglés, con una prueba de idioma.
+
+**Pendiente:**
+- CI (compilación real y comprobación WPF) y paquete: requieren subir los cambios.
+- Reproducir el fallo en el equipo afectado con log y journal.
+- Las guías `.md` del paquete siguen en español.
+
 ## Project Cleanup: las líneas se borran sin alerta (versión 0.4.2)
 
 - Antes, si borrar una vista, un plano o un CAD arrastraba líneas de modelo, la protección de elementos del modelo lo trataba como «elemento fuera del alcance» y revertía todo con una alerta.

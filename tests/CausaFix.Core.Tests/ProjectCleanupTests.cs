@@ -58,7 +58,7 @@ namespace CausaFix.Core.Tests
             Assert.True(order.IndexOf(10) < order.IndexOf(2) && order.IndexOf(11) < order.IndexOf(4), "sheets first");
             Assert.True(order.IndexOf(3) < order.IndexOf(2) && order.IndexOf(5) < order.IndexOf(6), "dependents before their primaries");
             Assert.True(p.CanRun);
-            Assert.True(p.Notes.Any(n => n.Contains("7 plantilla")), "templates reported, never listed for deletion");
+            Assert.True(p.Notes.Any(n => n.Contains("7 view template")), "templates reported, never listed for deletion");
             Assert.False(p.Entries.Any(e => e.Item.Id == 99), "system views are not candidates");
             Assert.True(p.Consequences.Any(c => c.Contains("viewport")));
         }
@@ -69,7 +69,7 @@ namespace CausaFix.Core.Tests
             var p = CleanupPlanner.Build(Doc(3));
             Assert.Equal(PlanAction.Protected, E(p, 3).Action);
             Assert.Equal(PlanAction.Protected, E(p, 2).Action);
-            Assert.Contains("primaria de la vista activa", E(p, 2).Reason);
+            Assert.Contains("Primary view of the active", E(p, 2).Reason);
             Assert.True(p.Notes.Any(n => n.Contains(CleanupPlanner.SingleViewTip)));
             Assert.Equal(PlanAction.Delete, E(p, 1).Action);
             Assert.Equal(2, p.Preserved.Count());
@@ -80,11 +80,11 @@ namespace CausaFix.Core.Tests
         {
             var p = CleanupPlanner.Build(Doc(10));
             foreach (long id in new long[] { 10, 2, 5, 6, 20, 30, 40 }) Assert.Equal(PlanAction.Protected, E(p, id).Action, "protected " + id);
-            Assert.Contains("plano activo", E(p, 2).Reason);
-            Assert.Contains("primaria", E(p, 6).Reason);
+            Assert.Contains("active sheet", E(p, 2).Reason);
+            Assert.Contains("Primary view", E(p, 6).Reason);
             foreach (long id in new long[] { 1, 3, 4, 11, 21 }) Assert.Equal(PlanAction.Delete, E(p, id).Action, "deleted " + id);
             // The schedule on both sheets is kept (it is on the active sheet); the other sheet goes with its own placement only.
-            Assert.False(p.Consequences.Any(c => c.Contains("E-101") && c.Contains("pierde")), "the active sheet loses nothing");
+            Assert.False(p.Consequences.Any(c => c.Contains("E-101") && c.Contains("loses")), "the active sheet loses nothing");
         }
 
         [Test]
@@ -109,7 +109,7 @@ namespace CausaFix.Core.Tests
             var p = CleanupPlanner.Build(c);
             Assert.Equal(PlanAction.Kept, E(p, 3).Action);
             Assert.Equal(PlanAction.Kept, E(p, 2).Action);
-            Assert.Contains("Vista primaria de", E(p, 2).Reason);
+            Assert.Contains("Primary view of", E(p, 2).Reason);
             Assert.Equal(PlanAction.Kept, E(p, 11).Action);
             Assert.Equal(PlanAction.Kept, E(p, 4).Action, "placed on the locked sheet");
             Assert.Equal(PlanAction.Kept, E(p, 20).Action, "schedule placed on the locked sheet");
@@ -125,11 +125,11 @@ namespace CausaFix.Core.Tests
             var p = CleanupPlanner.Build(c);
             Assert.True(p.NothingToDelete);
             Assert.False(p.CanRun);
-            Assert.True(p.Notes.Any(n => n.Contains("No hay documentación que eliminar")));
+            Assert.True(p.Notes.Any(n => n.Contains("There is no documentation to delete")));
             var ro = Doc(1); ro.IsReadOnly = true;
             var q = CleanupPlanner.Build(ro);
             Assert.False(q.CanRun);
-            Assert.Contains("solo lectura", q.BlockedReason);
+            Assert.Contains("read-only", q.BlockedReason);
         }
 
         [Test]
@@ -217,7 +217,7 @@ namespace CausaFix.Core.Tests
             var res = new CleanupResult();
             var run = CleanupRunner.Run(p, h, null, Documentary, res);
             Assert.False(run.Ok);
-            Assert.Contains("protegido", run.Failure);
+            Assert.Contains("protected", run.Failure);
             res.MarkRolledBack(run.Failure);
             Assert.Equal(0, res.DeletedTotal, "after rollback nothing is reported as deleted");
             Assert.Equal(0, res.DependentTotal);
@@ -226,13 +226,13 @@ namespace CausaFix.Core.Tests
             res = new CleanupResult();
             run = CleanupRunner.Run(p, h, new Dictionary<long, string> { { 900, "Nivel 'L01'" } }, Documentary, res);
             Assert.False(run.Ok);
-            Assert.Contains("fuera del alcance (Nivel 'L01'", run.Failure);
+            Assert.Contains("outside the scope (Nivel 'L01'", run.Failure);
 
             h = HostFor(p); h.ThrowOn = 30;
             res = new CleanupResult();
             run = CleanupRunner.Run(p, h, null, Documentary, res);
             Assert.False(run.Ok);
-            Assert.Contains("No se pudo eliminar", run.Failure);
+            Assert.Contains("Could not delete", run.Failure);
             Assert.Equal(ItemOutcome.Failed, res.Items.Single(i => i.Id == 30).Outcome);
         }
 
@@ -242,12 +242,12 @@ namespace CausaFix.Core.Tests
         {
             var p = CleanupPlanner.Build(Doc(1));
             var h = HostFor(p); h.Alive.Add(950); h.Alive.Add(951); h.Cascade[21] = new long[] { 950, 951 };   // a model line and a detail line removed with the view
-            var docu = new Dictionary<long, string>(Documentary) { { 950, "Líneas (de modelo y de detalle)" }, { 951, "Líneas (de modelo y de detalle)" } };
+            var docu = new Dictionary<long, string>(Documentary) { { 950, "Lines (model and detail)" }, { 951, "Lines (model and detail)" } };
             var res = new CleanupResult();
             // The adapter no longer lists lines as out of scope; only real model elements (here a level) stay guarded.
             var run = CleanupRunner.Run(p, h, new Dictionary<long, string> { { 900, "Nivel 'L01'" } }, docu, res);
             Assert.True(run.Ok, run.Failure);
-            Assert.Equal(2, res.Dependents["Líneas (de modelo y de detalle)"]);
+            Assert.Equal(2, res.Dependents["Lines (model and detail)"]);
         }
 
         // ------------------------------------------------------------------ view model
@@ -292,8 +292,8 @@ namespace CausaFix.Core.Tests
                 var gw = new Gateway();
                 var vm = new ProjectCleanupViewModel(gw, new Dialogs(), dir);
                 vm.InitializeAsync().GetAwaiter().GetResult();
-                Assert.Equal("Se conservará: n1 — t", vm.KeptView);
-                Assert.Contains("Se eliminarán: 5 vista(s), 2 plano(s), 2 schedule(s), 1 leyenda(s), 1 panel schedule(s)", vm.CountsText);
+                Assert.Equal("Kept: n1 — t", vm.KeptView);
+                Assert.Contains("To delete: 5 view(s), 2 sheet(s), 2 schedule(s), 1 legend(s), 1 panel schedule(s)", vm.CountsText);
                 Assert.True(vm.DeleteCommand.CanExecute(null));
                 Assert.Equal(0, gw.Executions, "analysing changes nothing");
 
@@ -308,8 +308,8 @@ namespace CausaFix.Core.Tests
                 vm.DeleteCommand.ExecuteAsync().GetAwaiter().GetResult();
                 Assert.True(vm.StaleNotice);
                 Assert.False(vm.HasResult, "no deletion with the old review");
-                Assert.Equal("Se conservará: n4 — t", vm.KeptView);
-                Assert.Contains("cambiaron", vm.Status);
+                Assert.Equal("Kept: n4 — t", vm.KeptView);
+                Assert.Contains("changed", vm.Status);
 
                 gw.Next = null;
                 vm.DeleteCommand.ExecuteAsync().GetAwaiter().GetResult();
@@ -317,8 +317,8 @@ namespace CausaFix.Core.Tests
                 Assert.True(File.Exists(vm.ReportPath), "report written");
                 string csv = File.ReadAllText(vm.ReportPath);
                 Assert.Contains("CausaFixIt Project Cleanup", csv);
-                Assert.Contains("Eliminada", csv);
-                Assert.Equal("No hay documentación que eliminar.", vm.CountsText, "re-analysed after the run");
+                Assert.Contains("Deleted", csv);
+                Assert.Equal("There is no documentation to delete.", vm.CountsText, "re-analysed after the run");
                 Assert.False(vm.DeleteCommand.CanExecute(null));
             }
             finally { if (Directory.Exists(dir)) Directory.Delete(dir, true); }
@@ -354,8 +354,8 @@ namespace CausaFix.Core.Tests
             var p = CleanupPlanner.Build(Doc());
             Assert.False(p.Entries.Any(e => CleanupOptions.IsExternal(e.Item.Kind)), "CAD, links and images are not in the review unless asked");
             Assert.Equal(1, p.DeleteCount);
-            Assert.True(p.Notes.Any(n => n.Contains("vínculo(s) de Revit no se tocan")));
-            Assert.True(p.Notes.Any(n => n.Contains("imagen(es) no se tocan")));
+            Assert.True(p.Notes.Any(n => n.Contains("Revit link(s) not touched")));
+            Assert.True(p.Notes.Any(n => n.Contains("image(s) not touched")));
         }
 
         [Test]
@@ -366,12 +366,12 @@ namespace CausaFix.Core.Tests
             Assert.False(off.Signature == on.Signature, "options are part of the reviewed scope");
             Assert.Equal(PlanAction.Delete, on.Entries.Single(e => e.Item.Id == 60).Action);
             Assert.Equal(PlanAction.Protected, on.Entries.Single(e => e.Item.Id == 63).Action, "imported CAD placed in the active view stays");
-            Assert.Contains("vista activa", on.Entries.Single(e => e.Item.Id == 63).Reason);
+            Assert.Contains("active view", on.Entries.Single(e => e.Item.Id == 63).Reason);
             Assert.Equal(PlanAction.Delete, on.Entries.Single(e => e.Item.Id == 70).Action);
             Assert.Equal(PlanAction.Delete, on.Entries.Single(e => e.Item.Id == 80).Action);
             var order = on.ToDelete.Select(e => e.Item.Id).ToList();
             Assert.True(order.IndexOf(2) < order.IndexOf(80) && order.IndexOf(80) < order.IndexOf(60) && order.IndexOf(60) < order.IndexOf(70), "views first, then images, CAD, links");
-            Assert.True(on.Consequences.Any(c => c.Contains("instancia(s) de CAD, vínculos o imágenes")));
+            Assert.True(on.Consequences.Any(c => c.Contains("instance(s) of CAD, links or images")));
             Assert.True(on.Consequences.Any(c => c.Contains("Copy/Monitor")));
             var only = CleanupPlanner.Build(Doc(), new CleanupOptions { DeleteImages = true });
             Assert.True(only.Entries.Any(e => e.Item.Kind == DocKind.Image) && !only.Entries.Any(e => e.Item.Kind == DocKind.RevitLink || e.Item.Kind == DocKind.CadLink), "each option is independent");
@@ -383,10 +383,10 @@ namespace CausaFix.Core.Tests
             var gw = new Gw();
             var vm = new CausaFix.ProjectCleanup.ViewModels.ProjectCleanupViewModel(gw, new NoDialogs(), System.IO.Path.GetTempPath());
             vm.InitializeAsync().GetAwaiter().GetResult();
-            Assert.Contains("Se eliminarán: 1 vista(s)", vm.CountsText);
+            Assert.Contains("To delete: 1 view(s)", vm.CountsText);
             vm.DeleteRevitLinks = true;
-            Assert.Contains("1 vínculo(s) de Revit", vm.CountsText);
-            Assert.Equal("(1 en el modelo)", vm.LinksAvailable);
+            Assert.Contains("1 Revit link(s)", vm.CountsText);
+            Assert.Equal("(1 in the model)", vm.LinksAvailable);
             vm.DeleteCommand.ExecuteAsync().GetAwaiter().GetResult();
             Assert.True(gw.LastOptions != null && gw.LastOptions.DeleteRevitLinks && !gw.LastOptions.DeleteCad, "the reviewed options reach Revit");
             Assert.Equal(CleanupPlanner.Build(Doc(), gw.LastOptions).Signature, gw.LastSignature);

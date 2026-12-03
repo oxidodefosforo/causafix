@@ -7,7 +7,7 @@ using CausaFix.ExcelLink;
 
 namespace CausaFix.Addin.Modules.ExcelLink
 {
-    public partial class ExcelLinkWindow : Window
+    public partial class ExcelLinkWindow : Window, ICausaFixToolWindow
     {
         private ExcelLinkViewModel _vm;
 

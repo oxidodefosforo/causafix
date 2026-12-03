@@ -61,14 +61,14 @@ namespace CausaFix.ProjectCleanup.Planning
     /// </summary>
     public static class CleanupPlanner
     {
-        public const string SingleViewTip = "Para una limpieza que deje una sola vista de usuario, ejecuta la herramienta desde una vista independiente (por ejemplo, una vista 3D).";
+        public const string SingleViewTip = "To end with a single user view, run the tool from an independent view (for example, a 3D view).";
 
         public static CleanupPlan Build(CleanupCatalog cat, CleanupOptions options = null)
         {
             options = options ?? new CleanupOptions();
             var plan = new CleanupPlan { Catalog = cat, Options = options };
-            if (cat.IsFamilyDocument) plan.BlockedReason = "Project Cleanup trabaja en documentos de proyecto, no en familias.";
-            else if (cat.IsReadOnly) plan.BlockedReason = "El documento es de solo lectura: no se puede eliminar nada.";
+            if (cat.IsFamilyDocument) plan.BlockedReason = "Project Cleanup works on project documents, not on families.";
+            else if (cat.IsReadOnly) plan.BlockedReason = "The document is read-only: nothing can be deleted.";
 
             // CAD, links and images take part only when their option is on (otherwise they are not touched at all).
             var items = cat.Items.Where(i => options.Includes(i.Kind)).ToList();
@@ -82,13 +82,13 @@ namespace CausaFix.ProjectCleanup.Planning
             }
 
             // 1. Active view (and, for a sheet, what is placed on it).
-            Mark(cat.ActiveViewId, PlanAction.Protected, "Vista activa: se conserva.");
+            Mark(cat.ActiveViewId, PlanAction.Protected, "Active view: kept.");
             byId.TryGetValue(cat.ActiveViewId, out DocItem active);
             if (active != null && active.Kind == DocKind.Sheet)
             {
-                foreach (long v in active.PlacedViewIds) Mark(v, PlanAction.Protected, "Colocada en el plano activo " + active.Display + ".");
-                foreach (long s in active.PlacedScheduleIds) Mark(s, PlanAction.Protected, "Schedule colocado en el plano activo " + active.Display + ".");
-                foreach (long s in active.PlacedPanelScheduleIds) Mark(s, PlanAction.Protected, "Panel schedule colocado en el plano activo " + active.Display + ".");
+                foreach (long v in active.PlacedViewIds) Mark(v, PlanAction.Protected, "Placed on the active sheet " + active.Display + ".");
+                foreach (long s in active.PlacedScheduleIds) Mark(s, PlanAction.Protected, "Schedule placed on the active sheet " + active.Display + ".");
+                foreach (long s in active.PlacedPanelScheduleIds) Mark(s, PlanAction.Protected, "Panel schedule placed on the active sheet " + active.Display + ".");
             }
 
             // 2. Elements Revit or worksharing does not let us delete.
@@ -96,14 +96,14 @@ namespace CausaFix.ProjectCleanup.Planning
             {
                 if (reasons.ContainsKey(i.Id)) continue;
                 if (!string.IsNullOrEmpty(i.LockReason)) Mark(i.Id, PlanAction.Kept, "Worksharing: " + i.LockReason);
-                else if (!i.CanDelete) Mark(i.Id, PlanAction.Kept, "Revit no permite eliminarla" + (string.IsNullOrEmpty(i.CannotDeleteReason) ? "." : ": " + i.CannotDeleteReason));
+                else if (!i.CanDelete) Mark(i.Id, PlanAction.Kept, "Revit does not allow deleting it" + (string.IsNullOrEmpty(i.CannotDeleteReason) ? "." : ": " + i.CannotDeleteReason));
             }
 
             // A sheet that cannot be edited (worksharing) keeps what is placed on it: deleting a placed view or schedule
             // would remove its viewport/placement from that sheet, which needs the sheet to be editable.
             foreach (var s in items.Where(i => i.Kind == DocKind.Sheet && !string.IsNullOrEmpty(i.LockReason)).ToList())
                 foreach (long v in s.PlacedViewIds.Concat(s.PlacedScheduleIds).Concat(s.PlacedPanelScheduleIds))
-                    if (!reasons.ContainsKey(v)) Mark(v, PlanAction.Kept, "Colocada en el plano " + s.Display + ", que no se puede editar (worksharing).");
+                    if (!reasons.ContainsKey(v)) Mark(v, PlanAction.Kept, "Placed on sheet " + s.Display + ", which cannot be edited (worksharing).");
 
             // 3. Closure: a preserved view keeps its primary (deleting the primary would delete it too).
             bool changed = true;
@@ -116,8 +116,8 @@ namespace CausaFix.ProjectCleanup.Planning
                     if (reasons.ContainsKey(item.PrimaryViewId)) continue;
                     if (!byId.ContainsKey(item.PrimaryViewId)) continue;
                     string why = kv.Key == cat.ActiveViewId
-                        ? "Vista primaria de la vista activa (dependiente): eliminarla eliminaría también la vista activa."
-                        : "Vista primaria de '" + item.Display + "', que se conserva: eliminarla la eliminaría también.";
+                        ? "Primary view of the active (dependent) view: deleting it would also delete the active view."
+                        : "Primary view of '" + item.Display + "', which is kept: deleting it would delete that view too.";
                     reasons[item.PrimaryViewId] = (kv.Value.action == PlanAction.Kept ? PlanAction.Kept : PlanAction.Protected, why);
                     changed = true;
                 }
@@ -130,7 +130,7 @@ namespace CausaFix.ProjectCleanup.Planning
                 if (reasons.ContainsKey(i.Id)) continue;
                 long owner = i.InstanceOwnerViewIds.FirstOrDefault(preservedViews.Contains);
                 if (owner != 0)
-                    Mark(i.Id, PlanAction.Protected, "Tiene una instancia colocada en " + (owner == cat.ActiveViewId ? "la vista activa" : "'" + (byId.TryGetValue(owner, out var ov) ? ov.Display : owner.ToString(CultureInfo.InvariantCulture)) + "', que se conserva") + ".");
+                    Mark(i.Id, PlanAction.Protected, "Has an instance placed in " + (owner == cat.ActiveViewId ? "the active view" : "'" + (byId.TryGetValue(owner, out var ov) ? ov.Display : owner.ToString(CultureInfo.InvariantCulture)) + "', which is kept") + ".");
             }
 
             // 4. Entries and delete order (CAD, links and images last: view-specific ones may already be gone with their views).
@@ -153,14 +153,14 @@ namespace CausaFix.ProjectCleanup.Planning
         {
             switch (i.Kind)
             {
-                case DocKind.Sheet: return "Se elimina el plano" + (i.ViewportCount + i.ScheduleInstanceCount > 0 ? " con sus colocaciones (" + (i.ViewportCount + i.ScheduleInstanceCount) + "); las vistas colocadas se tratan por separado." : ".");
-                case DocKind.Schedule: return "Se elimina la tabla y todas sus colocaciones en planos.";
-                case DocKind.PanelSchedule: return "Se elimina el panel schedule (documentación); el panel y sus circuitos no se tocan.";
-                case DocKind.CadLink: return "Se quita el CAD vinculado y sus " + i.InstanceIds.Count + " instancia(s); el archivo de origen no se toca.";
-                case DocKind.CadImport: return "Se elimina el CAD importado y sus " + i.InstanceIds.Count + " instancia(s).";
-                case DocKind.RevitLink: return "Se quita el vínculo de Revit y sus " + i.InstanceIds.Count + " instancia(s) (y sus vínculos anidados); el archivo .rvt no se toca.";
-                case DocKind.Image: return "Se elimina la imagen y sus " + i.InstanceIds.Count + " instancia(s).";
-                default: return i.PrimaryViewId != 0 ? "Se elimina (vista dependiente)." : "Se elimina.";
+                case DocKind.Sheet: return "The sheet is deleted" + (i.ViewportCount + i.ScheduleInstanceCount > 0 ? " with its placements (" + (i.ViewportCount + i.ScheduleInstanceCount) + "); placed views are handled separately." : ".");
+                case DocKind.Schedule: return "The schedule and all its placements on sheets are deleted.";
+                case DocKind.PanelSchedule: return "The panel schedule (documentation) is deleted; the panel and its circuits are not touched.";
+                case DocKind.CadLink: return "The linked CAD and its " + i.InstanceIds.Count + " instance(s) are removed; the source file is not touched.";
+                case DocKind.CadImport: return "The imported CAD and its " + i.InstanceIds.Count + " instance(s) are deleted.";
+                case DocKind.RevitLink: return "The Revit link and its " + i.InstanceIds.Count + " instance(s) (and nested links) are removed; the .rvt file is not touched.";
+                case DocKind.Image: return "The image and its " + i.InstanceIds.Count + " instance(s) are deleted.";
+                default: return i.PrimaryViewId != 0 ? "Deleted (dependent view)." : "Deleted.";
             }
         }
 
@@ -172,43 +172,43 @@ namespace CausaFix.ProjectCleanup.Planning
             int schedInst = deleted.Where(i => i.Kind == DocKind.Sheet).Sum(i => i.ScheduleInstanceCount);
             int owned = deleted.Sum(i => i.OwnedElementCount);
             int areas = deleted.Sum(i => i.AreaCount);
-            if (viewports > 0) plan.Consequences.Add(viewports + " viewport(s) de los planos eliminados.");
-            if (schedInst > 0) plan.Consequences.Add(schedInst + " colocación(es) de schedules en los planos eliminados (las tablas se tratan por separado).");
-            if (owned > 0) plan.Consequences.Add(owned + " elemento(s) propios de las vistas eliminadas (anotaciones, detalles, cajetines de los planos…).");
-            if (areas > 0) plan.Consequences.Add(areas + " área(s) de los planos de áreas eliminados: Revit las elimina con su plano.");
+            if (viewports > 0) plan.Consequences.Add(viewports + " viewport(s) on the deleted sheets.");
+            if (schedInst > 0) plan.Consequences.Add(schedInst + " schedule placement(s) on the deleted sheets (the schedules themselves are handled separately).");
+            if (owned > 0) plan.Consequences.Add(owned + " element(s) owned by the deleted views (annotations, details, sheet title blocks…).");
+            if (areas > 0) plan.Consequences.Add(areas + " area(s) in the deleted area plans: Revit deletes them with their plan.");
 
             // Placements on sheets that stay but show something that is deleted.
             foreach (var s in plan.Preserved.Select(e => e.Item).Where(i => i.Kind == DocKind.Sheet))
             {
                 int v = s.PlacedViewIds.Count(del.Contains);
                 int sc = s.PlacedScheduleIds.Concat(s.PlacedPanelScheduleIds).Count(del.Contains);
-                if (v + sc > 0) plan.Consequences.Add("El plano conservado " + s.Display + " pierde " + (v + sc) + " colocación(es) de vistas o tablas que se eliminan.");
+                if (v + sc > 0) plan.Consequences.Add("The kept sheet " + s.Display + " loses " + (v + sc) + " placement(s) of views or schedules that are deleted.");
             }
             int dependentsWithPrimary = deleted.Count(i => i.PrimaryViewId != 0 && del.Contains(i.PrimaryViewId));
-            if (dependentsWithPrimary > 0) plan.Consequences.Add(dependentsWithPrimary + " vista(s) dependiente(s) se eliminan junto con su primaria (no se borran dos veces).");
-            if (deleted.Any(i => i.IsOpen)) plan.Consequences.Add(deleted.Count(i => i.IsOpen) + " vista(s) abiertas en Revit se cerrarán antes de eliminarlas (la vista activa sigue abierta).");
-            if (deleted.Any(i => i.IsStartingView)) plan.Consequences.Add("Se elimina la vista de inicio del proyecto (Starting View): Revit usará su opción por defecto.");
+            if (dependentsWithPrimary > 0) plan.Consequences.Add(dependentsWithPrimary + " dependent view(s) are deleted together with their primary view (never deleted twice).");
+            if (deleted.Any(i => i.IsOpen)) plan.Consequences.Add(deleted.Count(i => i.IsOpen) + " view(s) open in Revit will be closed before they are deleted (the active view stays open).");
+            if (deleted.Any(i => i.IsStartingView)) plan.Consequences.Add("The project's Starting View is deleted: Revit will use its default.");
             var ext = deleted.Where(i => CleanupOptions.IsExternal(i.Kind)).ToList();
-            if (ext.Count > 0) plan.Consequences.Add(ext.Sum(i => i.InstanceIds.Count) + " instancia(s) de CAD, vínculos o imágenes se eliminan con sus tipos. Los archivos externos no se tocan.");
+            if (ext.Count > 0) plan.Consequences.Add(ext.Sum(i => i.InstanceIds.Count) + " instance(s) of CAD, links or images are deleted with their types. External files are not touched.");
             if (deleted.Any(i => i.Kind == DocKind.RevitLink))
-                plan.Consequences.Add("Al quitar un vínculo de Revit se pierden sus elementos copiados/monitorizados (Copy/Monitor), anotaciones y cotas que lo referencian; Revit puede pedir confirmación si hay elementos dependientes.");
-            plan.Consequences.Add("Pueden desaparecer marcadores de sección, alzado y llamada, y referencias a las vistas eliminadas; no se eliminan niveles, ejes, elementos del modelo, familias, paneles ni circuitos" +
-                                  (plan.Options.DeleteRevitLinks || plan.Options.DeleteCad ? "." : ", ni CAD, vínculos o imágenes (opciones desactivadas)."));
+                plan.Consequences.Add("Removing a Revit link removes its Copy/Monitor relationships and the annotations and dimensions that reference it; Revit may ask for confirmation if dependent elements exist.");
+            plan.Consequences.Add("Section, elevation and callout markers and references to the deleted views may disappear; levels, grids, model elements, families, panels and circuits are not deleted" +
+                                  (plan.Options.DeleteRevitLinks || plan.Options.DeleteCad ? "." : ", nor CAD, links or images (options turned off)."));
         }
 
         private static void Notes(CleanupPlan plan, DocItem active)
         {
             var cat = plan.Catalog;
-            if (cat.TemplateCount > 0) plan.Notes.Add(cat.TemplateCount + " plantilla(s) de vista (view templates): no se tocan.");
-            if (cat.PanelScheduleTemplateCount > 0) plan.Notes.Add(cat.PanelScheduleTemplateCount + " plantilla(s) de panel schedule: no se tocan.");
+            if (cat.TemplateCount > 0) plan.Notes.Add(cat.TemplateCount + " view template(s): not touched.");
+            if (cat.PanelScheduleTemplateCount > 0) plan.Notes.Add(cat.PanelScheduleTemplateCount + " panel schedule template(s): not touched.");
             foreach (var g in cat.Items.Where(i => CleanupOptions.IsExternal(i.Kind) && !plan.Options.Includes(i.Kind)).GroupBy(i => i.Kind))
-                plan.Notes.Add(g.Count() + " " + (g.Key == DocKind.RevitLink ? "vínculo(s) de Revit" : g.Key == DocKind.Image ? "imagen(es)" : g.Key == DocKind.CadLink ? "CAD vinculado(s)" : "CAD importado(s)") +
-                               " no se tocan: activa la opción correspondiente para eliminarlos.");
-            if (cat.Excluded.Count > 0) plan.Notes.Add(cat.Excluded.Count + " vista(s) internas o de sistema no son documentación eliminable: se listan y no se tocan.");
+                plan.Notes.Add(g.Count() + " " + (g.Key == DocKind.RevitLink ? "Revit link(s)" : g.Key == DocKind.Image ? "image(s)" : g.Key == DocKind.CadLink ? "linked CAD file(s)" : "imported CAD file(s)") +
+                               " not touched: turn on the matching option to delete them.");
+            if (cat.Excluded.Count > 0) plan.Notes.Add(cat.Excluded.Count + " internal or system view(s) are not deletable documentation: they are listed and not touched.");
             bool extraProtected = plan.Entries.Any(e => e.Action == PlanAction.Protected && e.Item.Id != cat.ActiveViewId);
-            if (active != null && active.PrimaryViewId != 0) plan.Notes.Add("La vista activa es dependiente: se conserva también su vista primaria. " + SingleViewTip);
-            else if (active != null && active.Kind == DocKind.Sheet && extraProtected) plan.Notes.Add("La vista activa es un plano: se conservan el plano y su contenido colocado.");
-            if (plan.NothingToDelete && string.IsNullOrEmpty(plan.BlockedReason)) plan.Notes.Add("No hay documentación que eliminar: solo quedan la vista activa y lo que se conserva.");
+            if (active != null && active.PrimaryViewId != 0) plan.Notes.Add("The active view is dependent: its primary view is kept too. " + SingleViewTip);
+            else if (active != null && active.Kind == DocKind.Sheet && extraProtected) plan.Notes.Add("The active view is a sheet: the sheet and its placed content are kept.");
+            if (plan.NothingToDelete && string.IsNullOrEmpty(plan.BlockedReason)) plan.Notes.Add("There is no documentation to delete: only the active view and what is kept remain.");
         }
 
         public static string Sign(CleanupPlan plan)

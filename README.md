@@ -17,6 +17,7 @@ Suite de herramientas para Autodesk Revit 2024–2026:
 | [docs/MATRIZ.md](docs/MATRIZ.md) | Funciones implementadas, verificadas, restringidas y pendientes |
 | [docs/ARQUITECTURA.md](docs/ARQUITECTURA.md) | Proyectos, hilos, identidad de parámetros y documentos, decisiones |
 | [docs/FORMATO_LIBRO.md](docs/FORMATO_LIBRO.md) | Esquema del libro .xlsx |
+| [docs/EXCEL_LINK_CRASH.md](docs/EXCEL_LINK_CRASH.md) | Cierre de Revit al abrir Excel Link: hallazgos, diagnóstico y validación |
 | [docs/CHECKPOINT.md](docs/CHECKPOINT.md) | Estado, verificación realizada y próximos pasos |
 | [docs/GITHUB.md](docs/GITHUB.md) | Compilar en GitHub y descargar el instalador |
 
@@ -26,8 +27,8 @@ Inicio rápido (Windows, con Revit instalado):
 
 ```powershell
 powershell -ExecutionPolicy Bypass -File .\build.ps1      # pruebas + builds por año + paquete en dist\
-dist\CausaFixIt-0.4.2\Install.cmd            # solo para el usuario actual
-dist\CausaFixIt-0.4.2\Install-AllUsers.cmd   # para todos los usuarios (administrador)
+dist\CausaFixIt-0.4.3\Install.cmd            # solo para el usuario actual
+dist\CausaFixIt-0.4.3\Install-AllUsers.cmd   # para todos los usuarios (administrador)
 ```
 
 `samples/` contiene un libro de ejemplo generado por CausaFixIt (Lighting Fixtures de prueba) para ver el formato en Excel.

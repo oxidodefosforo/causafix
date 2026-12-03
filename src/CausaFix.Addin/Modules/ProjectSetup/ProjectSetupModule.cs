@@ -44,22 +44,26 @@ namespace CausaFix.Addin.Modules.ProjectSetup
 
         public Result Execute(ExternalCommandData commandData, ref string message, Autodesk.Revit.DB.ElementSet elements)
         {
-            try
+            if (_window != null)
             {
-                if (_window != null)
-                {
-                    if (_window.WindowState == WindowState.Minimized) _window.WindowState = WindowState.Normal;
-                    _window.Activate();
-                    return Result.Succeeded;
-                }
+                if (_window.WindowState == WindowState.Minimized) _window.WindowState = WindowState.Normal;
+                _window.Activate();
+                return Result.Succeeded;
+            }
+            ProjectSetupService service = null;
+            RevitDispatcher dispatcher = null;
+            var result = ToolLauncher.Open("Project Setup", commandData, ref message, step =>
+            {
                 SetupCatalogReader.Trace = m => Services.Log.Info("Project Setup " + m);
-                Services.Log.Info("Project Setup: command start (" + Services.LoadedBuild + ", Revit " + commandData.Application.Application.VersionNumber + ")");
-                var dispatcher = new RevitDispatcher();
-                var service = new ProjectSetupService(dispatcher);
+                step("creating the API dispatcher (ExternalEvent)");
+                dispatcher = new RevitDispatcher();
+                service = new ProjectSetupService(dispatcher);
+                step("building the window (XAML)");
                 var window = new ProjectSetupWindow();
+                step("reading profiles");
                 var vm = new ProjectSetupViewModel(service, new WpfDialogs(window), ProfilesFolder, Services.Paths.LogsFolder);
                 window.DataContext = vm;
-                Services.SetOwner(window, commandData.Application);
+                Diagnostics.RegisterWindow(window, "CausaFix.Addin.Modules.ProjectSetup", "CausaFix.ProjectSetup.");
 
                 string title = commandData.Application.ActiveUIDocument?.Document?.Title ?? string.Empty;
                 Action<string> onClosing = null;
@@ -74,23 +78,22 @@ namespace CausaFix.Addin.Modules.ProjectSetup
                     }));
                 };
                 App.DocumentClosing += onClosing;
+                var svc = service;
                 window.Closed += (s, e) =>
                 {
                     App.DocumentClosing -= onClosing;
-                    service.Dispose();
+                    svc.Dispose();
                     _window = null;
                 };
                 _window = window;
-                window.Show();
-                window.Initialize();
-                return Result.Succeeded;
-            }
-            catch (Exception ex)
+                return window;
+            }, w => ((ProjectSetupWindow)w).Initialize());
+            if (result != Result.Succeeded)
             {
-                Services.Log.Error("Project Setup failed to open", ex);
-                message = ex.Message;
-                return Result.Failed;
+                _window = null;
+                try { service?.Dispose(); if (service == null) dispatcher?.Dispose(); } catch (Exception) { }
             }
+            return result;
         }
     }
 }

@@ -125,7 +125,7 @@ namespace CausaFix.ProjectCleanup.Execution
                 if (gone.Contains(e.Item.Id) || !host.Exists(e.Item.Id))
                 {
                     r.Outcome = ItemOutcome.DeletedWithParent;
-                    r.Message = "Eliminada por Revit junto con otro elemento eliminado.";
+                    r.Message = "Deleted by Revit together with another deleted element.";
                     continue;
                 }
                 ICollection<long> deleted;
@@ -134,7 +134,7 @@ namespace CausaFix.ProjectCleanup.Execution
                 {
                     r.Outcome = ItemOutcome.Failed;
                     r.Message = ex.GetType().Name + ": " + ex.Message;
-                    return new RunOutcome { Failure = "No se pudo eliminar '" + e.Item.Display + "' (" + e.Item.TypeLabel + "): " + ex.Message };
+                    return new RunOutcome { Failure = "Could not delete '" + e.Item.Display + "' (" + e.Item.TypeLabel + "): " + ex.Message };
                 }
                 r.Outcome = ItemOutcome.Deleted;
                 foreach (long d in deleted ?? new List<long>())
@@ -143,16 +143,16 @@ namespace CausaFix.ProjectCleanup.Execution
                     if (protectedIds.Contains(d))
                     {
                         r.Outcome = ItemOutcome.Failed;
-                        return new RunOutcome { Failure = "Eliminar '" + e.Item.Display + "' eliminaría también el elemento protegido '" + (names.TryGetValue(d, out var n) ? n : d.ToString(CultureInfo.InvariantCulture)) + "'. No se aplicó nada." };
+                        return new RunOutcome { Failure = "Deleting '" + e.Item.Display + "' would also delete the protected element '" + (names.TryGetValue(d, out var n) ? n : d.ToString(CultureInfo.InvariantCulture)) + "'. Nothing was applied." };
                     }
                     if (outOfScope != null && outOfScope.TryGetValue(d, out string label))
                     {
                         r.Outcome = ItemOutcome.Failed;
-                        return new RunOutcome { Failure = "Eliminar '" + e.Item.Display + "' eliminaría un elemento fuera del alcance (" + label + " [" + d.ToString(CultureInfo.InvariantCulture) + "]). No se aplicó nada." };
+                        return new RunOutcome { Failure = "Deleting '" + e.Item.Display + "' would delete an element outside the scope (" + label + " [" + d.ToString(CultureInfo.InvariantCulture) + "]). Nothing was applied." };
                     }
                     if (!gone.Add(d)) continue;
                     if (requested.Contains(d)) continue;              // a planned item removed with its parent: counted when its turn comes
-                    string kind = documentary != null && documentary.TryGetValue(d, out string k) ? k : "Otros elementos internos de las vistas";
+                    string kind = documentary != null && documentary.TryGetValue(d, out string k) ? k : "Other elements inside the views";
                     result.Dependents[kind] = result.Dependents.TryGetValue(kind, out int c) ? c + 1 : 1;
                 }
                 gone.Add(e.Item.Id);
@@ -160,7 +160,7 @@ namespace CausaFix.ProjectCleanup.Execution
 
             foreach (long id in protectedIds)
                 if (!host.Exists(id))
-                    return new RunOutcome { Failure = "El elemento protegido '" + (names.TryGetValue(id, out var n) ? n : id.ToString(CultureInfo.InvariantCulture)) + "' ya no existe tras el borrado. No se aplicó nada." };
+                    return new RunOutcome { Failure = "The protected element '" + (names.TryGetValue(id, out var n) ? n : id.ToString(CultureInfo.InvariantCulture)) + "' no longer exists after the deletion. Nothing was applied." };
             return new RunOutcome { Ok = true };
         }
     }
