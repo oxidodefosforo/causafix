@@ -887,8 +887,8 @@ namespace Autodesk.Revit.DB.DirectContext3D
         public VertexStreamPositionColored GetVertexStreamPositionColored() => throw new NotImplementedException();
         public void Dispose() { }
     }
-    public class IndexTriangle { public IndexTriangle(int index0, int index1, int index2) { } public static int GetSizeInShorts() => throw new NotImplementedException(); }
-    public class IndexLine { public IndexLine(int index0, int index1) { } public static int GetSizeInShorts() => throw new NotImplementedException(); }
+    public class IndexTriangle { public IndexTriangle(int index0, int index1, int index2) { } public static int GetSizeInShortInts() => throw new NotImplementedException(); }
+    public class IndexLine { public IndexLine(int index0, int index1) { } public static int GetSizeInShortInts() => throw new NotImplementedException(); }
     public class IndexStreamTriangle { public void AddTriangle(IndexTriangle triangle) => throw new NotImplementedException(); }
     public class IndexStreamLine { public void AddLine(IndexLine line) => throw new NotImplementedException(); }
     public class IndexBuffer : IDisposable

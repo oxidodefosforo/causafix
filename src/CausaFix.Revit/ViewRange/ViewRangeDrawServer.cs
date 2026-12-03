@@ -47,7 +47,7 @@ namespace CausaFix.Revit.ViewRange
                 _faceVb.Unmap();
 
                 _triangles = Mesh.FaceIndices.Count / 3;
-                _faceIndexShorts = _triangles * IndexTriangle.GetSizeInShorts();
+                _faceIndexShorts = _triangles * IndexTriangle.GetSizeInShortInts();
                 _faceIb = new IndexBuffer(_faceIndexShorts);
                 _faceIb.Map(_faceIndexShorts);
                 var ts = _faceIb.GetIndexStreamTriangle();
@@ -67,7 +67,7 @@ namespace CausaFix.Revit.ViewRange
                 _edgeVb.Unmap();
 
                 _lines = Mesh.EdgeIndices.Count / 2;
-                _edgeIndexShorts = _lines * IndexLine.GetSizeInShorts();
+                _edgeIndexShorts = _lines * IndexLine.GetSizeInShortInts();
                 _edgeIb = new IndexBuffer(_edgeIndexShorts);
                 _edgeIb.Map(_edgeIndexShorts);
                 var ls = _edgeIb.GetIndexStreamLine();
