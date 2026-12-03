@@ -58,6 +58,7 @@ namespace CausaFix.Ui.Tests
                 ProjectCleanupWindowOpensAndCancels();
                 KeynoteManagerWindowRows();
                 ExcelLinkWindowOpens();
+                ViewRangeVisualizerWindowShowsAndKeepsState();
             }
             catch (Exception ex) { Fail("exception: " + ex); }
             Print();
@@ -271,6 +272,67 @@ namespace CausaFix.Ui.Tests
                 if (cancel != null) Click(cancel);
                 Pump(300);
                 Check(closed && gw.Executions == 0, "Cancel closes the window without deleting anything");
+            }
+            finally { if (!closed) { win.ForceClose = true; win.Close(); Pump(100); } }
+        }
+
+        // ------------------------------------------------------------------ View Range Visualizer window
+
+        /// <summary>
+        /// The real window over the simulated session: rows, plan list, Show / Update with a 3D view active, a click on a
+        /// visibility box, Close (the session must stay) and reopen (the state must come back).
+        /// </summary>
+        private static void ViewRangeVisualizerWindowShowsAndKeepsState()
+        {
+            Step("view range: open");
+            var gw = new CausaFix.Core.Tests.FakeViewRangeGateway();
+            var doc = gw.AddDoc("A", "UI test");
+            doc.ActiveViewId = 20;   // a 3D view: Show does not ask
+            var dlg = new CausaFix.Core.Tests.FakeViewRangeDialogs();
+            CausaFix.Addin.Modules.ViewRange.ViewRangeVisualizerWindow Open()
+            {
+                var vm = new CausaFix.ViewRange.ViewModels.ViewRangeVisualizerViewModel(gw, dlg);
+                var w = new CausaFix.Addin.Modules.ViewRange.ViewRangeVisualizerWindow { DataContext = vm, WindowStartupLocation = WindowStartupLocation.Manual, Left = 0, Top = 0, Topmost = true };
+                w.Closed += (s, e) => vm.Detach();
+                w.Show(); w.Activate(); w.Initialize(); Pump(800);
+                return w;
+            }
+            var win = Open();
+            bool closed = false;
+            win.Closed += (s, e) => closed = true;
+            try
+            {
+                var vm = (CausaFix.ViewRange.ViewModels.ViewRangeVisualizerViewModel)win.DataContext;
+                Check(vm.Rows.Count == 4 && vm.FilteredPlans.Count == 2, "View Range Visualizer lists 4 planes and 2 plans");
+                EnglishAndNotClipped(win, "View Range Visualizer");
+                var plans = Find<ListBox>(win, l => l.Name == "PlanList");
+                Check(plans != null, "plan list found");
+                vm.SelectedPlan = vm.FilteredPlans.First(p => p.Id == 10); Pump(200);
+                var show = Find<Button>(win, b => b.Name == "ShowButton");
+                Check(show != null && show.IsEnabled, "Show / Update enabled");
+                if (show != null) Click(show);
+                Pump(400);
+                Check(gw.Store.Find("A")?.HasPlan == true && dlg.Asked.Count == 0, "Show / Update with a 3D view active shows the planes without asking");
+                Check(vm.Rows[1].Elevation == "1,200", "Cut elevation shown in mm (" + vm.Rows[1].Elevation + ")");
+                Step("view range: visibility box");
+                var box = Find<CheckBox>(win, c => c.DataContext == vm.Rows[2]);
+                Check(box != null, "Bottom visibility box found");
+                if (box != null) Click(box);
+                Pump(300);
+                Check(!gw.Store.Find("A").Settings.IsVisible(CausaFix.ViewRange.Model.ViewRangePlane.Bottom) && gw.Store.Find("A").HasPlan, "one click hides Bottom and keeps the state");
+                Step("view range: close and reopen");
+                var close = Find<Button>(win, b => b.Name == "CloseButton");
+                if (close != null) Click(close);
+                Pump(300);
+                Check(closed && gw.Store.Find("A").HasPlan && gw.Subscribers == 0, "Close keeps the session and leaves no handler");
+                var again = Open();
+                try
+                {
+                    var vm2 = (CausaFix.ViewRange.ViewModels.ViewRangeVisualizerViewModel)again.DataContext;
+                    Check(vm2.HasSource && vm2.SelectedPlan?.Id == 10 && !vm2.Rows[2].Visible, "reopened window shows the kept plan and settings");
+                    Check(gw.Subscribers == 1, "one handler for the reopened window");
+                }
+                finally { again.ForceClose = true; again.Close(); Pump(100); }
             }
             finally { if (!closed) { win.ForceClose = true; win.Close(); Pump(100); } }
         }

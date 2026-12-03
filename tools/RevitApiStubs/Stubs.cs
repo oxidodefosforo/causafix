@@ -18,6 +18,7 @@ namespace Autodesk.Revit.ApplicationServices
     public class Application
     {
         public event EventHandler<Autodesk.Revit.DB.Events.DocumentChangedEventArgs> DocumentChanged { add { } remove { } }
+        public event EventHandler<Autodesk.Revit.DB.Events.DocumentClosingEventArgs> DocumentClosing { add { } remove { } }
         public string VersionNumber => throw new NotImplementedException();
         public string VersionBuild => throw new NotImplementedException();
     }
@@ -93,6 +94,7 @@ namespace Autodesk.Revit.DB
 
     public class Outline : APIObject
     {
+        public Outline(XYZ minimumPoint, XYZ maximumPoint) { }
         public XYZ MinimumPoint => throw X.N(); public XYZ MaximumPoint => throw X.N();
     }
 
@@ -112,8 +114,8 @@ namespace Autodesk.Revit.DB
     public class Curve : APIObject { public XYZ GetEndPoint(int i) => throw X.N(); }
     public enum CategoryType { Invalid, Model, Annotation, Internal, AnalyticalModel }
     public enum GraphicsStyleType { Projection, Cut }
-    public enum BuiltInCategory { INVALID = -1, OST_TitleBlocks = -2000280, OST_VolumeOfInterest = -2006000, OST_Viewports = -2000510, OST_Rooms = -2000160, OST_MEPSpaces = -2003600, OST_Areas = -2003200, OST_Sheets = -2003100, OST_Views = -2000279, OST_Lines = -2000051, OST_ProjectInformation = -2003101, OST_KeynoteTags = -2005004, OST_Materials = -2000700 }
-    public enum BuiltInParameter { INVALID = -1, VIEW_SCALE_PULLDOWN_METRIC = -1005150, VIEW_SCALE = -1005151, VIEW_DISCIPLINE = -1005152, VIEWER_VOLUME_OF_INTEREST_CROP = -1005153, VIEWER_CROP_REGION = -1005154, SHEET_WIDTH = -1005155, SHEET_HEIGHT = -1005156, VIEW_DESCRIPTION = -1005157, ALL_MODEL_MARK = -1001203, ELEM_TYPE_PARAM = -1002052, ELEM_FAMILY_AND_TYPE_PARAM = -1002051, ELEM_FAMILY_PARAM = -1002053, SYMBOL_ID_PARAM = -1002050, KEY_VALUE = -1010106, KEY_SOURCE_PARAM = -1010107, KEYNOTE_PARAM = -1002002 }
+    public enum BuiltInCategory { INVALID = -1, OST_TitleBlocks = -2000280, OST_VolumeOfInterest = -2006000, OST_Viewports = -2000510, OST_Rooms = -2000160, OST_MEPSpaces = -2003600, OST_Areas = -2003200, OST_Sheets = -2003100, OST_Views = -2000279, OST_Lines = -2000051, OST_ProjectInformation = -2003101, OST_KeynoteTags = -2005004, OST_Materials = -2000700, OST_PlanRegion = -2000191 }
+    public enum BuiltInParameter { INVALID = -1, VIEW_SCALE_PULLDOWN_METRIC = -1005150, VIEW_SCALE = -1005151, VIEW_DISCIPLINE = -1005152, VIEWER_VOLUME_OF_INTEREST_CROP = -1005153, VIEWER_CROP_REGION = -1005154, SHEET_WIDTH = -1005155, SHEET_HEIGHT = -1005156, VIEW_DESCRIPTION = -1005157, ALL_MODEL_MARK = -1001203, ELEM_TYPE_PARAM = -1002052, ELEM_FAMILY_AND_TYPE_PARAM = -1002051, ELEM_FAMILY_PARAM = -1002053, SYMBOL_ID_PARAM = -1002050, KEY_VALUE = -1010106, KEY_SOURCE_PARAM = -1010107, KEYNOTE_PARAM = -1002002, LEVEL_IS_BUILDING_STORY = -1007111, PLAN_VIEW_RANGE = -1007339 }
     public enum ViewType { Undefined, FloorPlan, CeilingPlan, Elevation, ThreeD, Schedule, DrawingSheet, ProjectBrowser, Report, DraftingView, Legend, SystemBrowser, EngineeringPlan, AreaPlan, Section, Detail, CostReport, LoadsReport, PresureLossReport, ColumnSchedule, PanelSchedule, Walkthrough, Rendering, SystemsAnalysisReport, Internal }
     public enum TemporaryViewMode { RevealHiddenElements, TemporaryHideIsolate, WorksharingDisplay, RevealConstraints, TemporaryViewProperties }
     public enum CheckoutStatus { OwnedByCurrentUser, OwnedByOtherUser, NotOwned }
@@ -250,10 +252,12 @@ namespace Autodesk.Revit.DB
         public ElementId ChangeTypeId(ElementId typeId) => throw X.N();
         public Autodesk.Revit.DB.ExtensibleStorage.Entity GetEntity(Autodesk.Revit.DB.ExtensibleStorage.Schema schema) => throw X.N();
         public void SetEntity(Autodesk.Revit.DB.ExtensibleStorage.Entity entity) => throw X.N();
+        public BoundingBoxXYZ get_BoundingBox(View view) => throw X.N();
+        public bool IsValidObject => throw X.N();
         public void Dispose() { }
     }
 
-    public class Level : Element { public double Elevation => throw X.N(); }
+    public class Level : Element { public double Elevation => throw X.N(); public double ProjectElevation => throw X.N(); }
 
     public class Grid : Element { public Curve Curve => throw X.N(); public bool IsCurved => throw X.N(); }
 
@@ -353,6 +357,40 @@ namespace Autodesk.Revit.DB
         public ViewCropRegionShapeManager GetCropRegionShapeManager() => throw X.N();
         public IList<TransformWithBoundary> GetModelToProjectionTransforms() => throw X.N();
         public SketchPlane SketchPlane => throw X.N();
+        public BoundingBoxXYZ CropBox { get => throw X.N(); set => throw X.N(); }
+    }
+
+    public class BoundingBoxXYZ : APIObject
+    {
+        public XYZ Min { get => throw X.N(); set => throw X.N(); }
+        public XYZ Max { get => throw X.N(); set => throw X.N(); }
+        public Transform Transform { get => throw X.N(); set => throw X.N(); }
+        public bool Enabled { get => throw X.N(); set => throw X.N(); }
+    }
+
+    public class View3D : View
+    {
+        public bool IsPerspective => throw X.N();
+        public static View3D CreateIsometric(Document doc, ElementId viewFamilyTypeId) => throw X.N();
+    }
+
+    public enum PlanViewPlane { TopClipPlane, CutPlane, BottomClipPlane, UnderlayBottom, ViewDepthPlane }
+
+    public class PlanViewRange : APIObject
+    {
+        public static ElementId Current => throw X.N();
+        public static ElementId LevelAbove => throw X.N();
+        public static ElementId LevelBelow => throw X.N();
+        public static ElementId Unlimited => throw X.N();
+        public ElementId GetLevelId(PlanViewPlane plane) => throw X.N();
+        public double GetOffset(PlanViewPlane plane) => throw X.N();
+    }
+
+    public enum DisplayStyle { Undefined = -1, Wireframe = 0, HLR = 1, Shading = 2, ShadingWithEdges = 3, Rendering = 4, Realistic = 5, FlatColors = 6, RealisticWithEdges = 7 }
+
+    public class ColorWithTransparency : APIObject
+    {
+        public ColorWithTransparency(uint red, uint green, uint blue, uint transparency) { }
     }
 
     public class ViewPlan : View
@@ -360,6 +398,7 @@ namespace Autodesk.Revit.DB
         public static ViewPlan Create(Document doc, ElementId viewFamilyTypeId, ElementId levelId) => throw X.N();
         public Level GenLevel => throw X.N();
         public AreaScheme AreaScheme => throw X.N();
+        public PlanViewRange GetViewRange() => throw X.N();
     }
 
     public class ViewSheet : View
@@ -527,6 +566,7 @@ namespace Autodesk.Revit.DB
         public ICollection<ElementId> Delete(ElementId id) => throw X.N();
         public Autodesk.Revit.ApplicationServices.Application Application => throw X.N();
         public ElementId GetDefaultFamilyTypeId(ElementId categoryId) => throw X.N();
+        public bool IsValidObject => throw X.N();
     }
 
     public enum ExternalResourceLoadStatus { Uninitialized, Failure, Success, ResourceAlreadyCurrent }
@@ -684,6 +724,7 @@ namespace Autodesk.Revit.UI
         public void ShowElements(ICollection<ElementId> ids) => throw new NotImplementedException();
         public void ShowElements(ElementId id) => throw new NotImplementedException();
         public void RequestViewChange(View v) => throw new NotImplementedException();
+        public void RefreshActiveView() => throw new NotImplementedException();
         public IList<UIView> GetOpenUIViews() => throw new NotImplementedException();
     }
 
@@ -703,6 +744,7 @@ namespace Autodesk.Revit.UI
     public class UIApplication
     {
         public event EventHandler<Autodesk.Revit.UI.Events.IdlingEventArgs> Idling { add { } remove { } }
+        public event EventHandler<Autodesk.Revit.UI.Events.ViewActivatedEventArgs> ViewActivated { add { } remove { } }
         public event EventHandler<Autodesk.Revit.UI.Events.DialogBoxShowingEventArgs> DialogBoxShowing { add { } remove { } }
         public void PostCommand(RevitCommandId id) => throw new NotImplementedException();
         public bool CanPostCommand(RevitCommandId id) => throw new NotImplementedException();
@@ -746,6 +788,12 @@ namespace Autodesk.Revit.DB.Events
     {
         public Document GetDocument() => throw new NotImplementedException();
         public ICollection<ElementId> GetAddedElementIds() => throw new NotImplementedException();
+        public ICollection<ElementId> GetModifiedElementIds() => throw new NotImplementedException();
+        public ICollection<ElementId> GetDeletedElementIds() => throw new NotImplementedException();
+    }
+    public class DocumentClosingEventArgs : EventArgs
+    {
+        public Document Document => throw new NotImplementedException();
     }
 }
 
@@ -753,11 +801,110 @@ namespace Autodesk.Revit.UI.Events
 {
     using System;
     public class IdlingEventArgs : EventArgs { }
+    public class ViewActivatedEventArgs : EventArgs
+    {
+        public Autodesk.Revit.DB.View CurrentActiveView => throw new NotImplementedException();
+        public Autodesk.Revit.DB.View PreviousActiveView => throw new NotImplementedException();
+        public Autodesk.Revit.DB.Document Document => throw new NotImplementedException();
+    }
     public class DialogBoxShowingEventArgs : EventArgs
     {
         public string DialogId => throw new NotImplementedException();
         public bool Cancellable => throw new NotImplementedException();
         public void Cancel() => throw new NotImplementedException();
         public bool OverrideResult(int result) => throw new NotImplementedException();
+    }
+}
+
+namespace Autodesk.Revit.DB.ExternalService
+{
+    using System;
+    using System.Collections.Generic;
+    public class ExternalServiceId { }
+    public static class ExternalServices
+    {
+        public static class BuiltInExternalServices
+        {
+            public static ExternalServiceId DirectContext3DService => throw new NotImplementedException();
+        }
+    }
+    public interface IExternalServer
+    {
+        Guid GetServerId();
+        ExternalServiceId GetServiceId();
+        string GetName();
+        string GetVendorId();
+        string GetDescription();
+    }
+    public class ExternalService
+    {
+        public void AddServer(IExternalServer server) => throw new NotImplementedException();
+        public void RemoveServer(Guid serverId) => throw new NotImplementedException();
+        public bool IsRegisteredServerId(Guid serverId) => throw new NotImplementedException();
+    }
+    public class MultiServerService : ExternalService
+    {
+        public IList<Guid> GetActiveServerIds() => throw new NotImplementedException();
+        public void SetActiveServers(IList<Guid> serverIds) => throw new NotImplementedException();
+    }
+    public static class ExternalServiceRegistry
+    {
+        public static ExternalService GetService(ExternalServiceId serviceId) => throw new NotImplementedException();
+    }
+}
+
+namespace Autodesk.Revit.DB.DirectContext3D
+{
+    using System;
+    using Autodesk.Revit.DB;
+    using Autodesk.Revit.DB.ExternalService;
+    public interface IDirectContext3DServer : IExternalServer
+    {
+        string GetApplicationId();
+        string GetSourceId();
+        bool UsesHandles();
+        bool CanExecute(View dBView);
+        Outline GetBoundingBox(View dBView);
+        bool UseInTransparentPass(View dBView);
+        void RenderScene(View dBView, DisplayStyle displayStyle);
+    }
+    public enum VertexFormatBits { Position = 1, PositionNormal = 3, PositionColored = 5, PositionNormalColored = 7 }
+    public enum PrimitiveType { TriangleList, LineList, PointList }
+    public class VertexFormat : IDisposable { public VertexFormat(VertexFormatBits bits) { } public void Dispose() { } }
+    public class EffectInstance : IDisposable { public EffectInstance(VertexFormatBits bits) { } public void Dispose() { } }
+    public class VertexPositionColored
+    {
+        public VertexPositionColored(XYZ position, ColorWithTransparency color) { }
+        public static int GetSizeInFloats() => throw new NotImplementedException();
+    }
+    public class VertexStreamPositionColored { public void AddVertex(VertexPositionColored vertex) => throw new NotImplementedException(); }
+    public class VertexBuffer : IDisposable
+    {
+        public VertexBuffer(int sizeInFloats) { }
+        public void Map(int sizeInFloats) => throw new NotImplementedException();
+        public void Unmap() => throw new NotImplementedException();
+        public bool IsValid() => throw new NotImplementedException();
+        public VertexStreamPositionColored GetVertexStreamPositionColored() => throw new NotImplementedException();
+        public void Dispose() { }
+    }
+    public class IndexTriangle { public IndexTriangle(int index0, int index1, int index2) { } public static int GetSizeInShorts() => throw new NotImplementedException(); }
+    public class IndexLine { public IndexLine(int index0, int index1) { } public static int GetSizeInShorts() => throw new NotImplementedException(); }
+    public class IndexStreamTriangle { public void AddTriangle(IndexTriangle triangle) => throw new NotImplementedException(); }
+    public class IndexStreamLine { public void AddLine(IndexLine line) => throw new NotImplementedException(); }
+    public class IndexBuffer : IDisposable
+    {
+        public IndexBuffer(int sizeInShorts) { }
+        public void Map(int sizeInShorts) => throw new NotImplementedException();
+        public void Unmap() => throw new NotImplementedException();
+        public bool IsValid() => throw new NotImplementedException();
+        public IndexStreamTriangle GetIndexStreamTriangle() => throw new NotImplementedException();
+        public IndexStreamLine GetIndexStreamLine() => throw new NotImplementedException();
+        public void Dispose() { }
+    }
+    public static class DrawContext
+    {
+        public static bool IsTransparentPass() => throw new NotImplementedException();
+        public static bool IsInterrupted() => throw new NotImplementedException();
+        public static void FlushBuffer(VertexBuffer vertexBuffer, int vertexCount, IndexBuffer indexBuffer, int indexCount, VertexFormat vertexFormat, EffectInstance effectInstance, PrimitiveType primitiveType, int start, int primitiveCount) => throw new NotImplementedException();
     }
 }

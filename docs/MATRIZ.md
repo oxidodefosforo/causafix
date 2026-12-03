@@ -1,4 +1,4 @@
-# Matriz de funciones – CausaFixIt 0.4.3 (Excel Link + Project Setup + Project Cleanup + Keynote Manager)
+# Matriz de funciones – CausaFixIt 0.5.0 (Excel Link + Project Setup + Project Cleanup + Keynote Manager + View Range Visualizer)
 
 Estado: **Implementado** · **Restringido** (implementado con un límite deliberado) · **Pendiente** (no incluido en 0.1.0).
 
@@ -185,3 +185,17 @@ C = cubierto por pruebas automáticas (núcleo, Revit simulado, archivos reales)
 | Menú More | Change key…, Delete (Del), Outdent (Shift+Tab), Indent (Tab) movidos desde la barra; atajos conservados | Implementado | W | ☐ |
 | Borrador y cierre | Autoguardado local, recuperación, guardar/descartar/cancelar | Implementado | C, W | ☐ |
 | Red / ACC | Avisos, marcador sin descargar, conflicto por sincronización | Implementado | C (parcial) | ☐ |
+
+## View Range Visualizer (0.5.0)
+
+| Función | Estado | Verificación |
+|---|---|---|
+| Lectura del View Range (nivel + offset, Current/LevelAbove/LevelBelow/Unlimited, plantilla que controla el rango) | Implementado | T (resolución), C pendiente de CI, R pendiente |
+| Planos sin elevación finita mostrados como condición, sin dibujar | Implementado | T |
+| Planos coincidentes: indicador y bandas intercaladas sin z-fighting | Implementado | T (malla), R pendiente (aspecto) |
+| Extensión: crop con transformación/rotación; extensión de modelo acotada | Implementado | T (cálculo), R pendiente |
+| Gráficos DirectContext3D (sin elementos), transparencia y aristas | Implementado | C pendiente de CI, R pendiente |
+| Estado por documento persistente en la sesión; cerrar ventana/cambiar vista no resetea; Reset idempotente y solo del documento activo | Implementado | T/F (sesión simulada), WPF en CI, R pendiente |
+| Refresco tras cambios del modelo; plano eliminado; cierre de documento | Implementado | F (simulado), R pendiente |
+| Plan Regions | Restringido (solo aviso; se muestra el View Range principal) | R pendiente |
+| Secciones/alzados | Restringido (no soportados) | — |

@@ -1,0 +1,15 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!--
+    View Range Visualizer logic: plane resolution (level + offset, special level ids, unlimited), coincident planes,
+    horizontal extents, the render mesh (pure numbers), per-document session state and the view model.
+    No WPF and no Revit API (tested on any machine). Revit access goes through IViewRangeGateway (CausaFix.Revit).
+  -->
+  <PropertyGroup>
+    <TargetFrameworks>net48;net8.0</TargetFrameworks>
+    <RootNamespace>CausaFix.ViewRange</RootNamespace>
+    <AssemblyName>CausaFix.ViewRange</AssemblyName>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\CausaFix.Core\CausaFix.Core.csproj" />
+  </ItemGroup>
+</Project>

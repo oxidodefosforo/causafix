@@ -162,3 +162,11 @@ Base: commit 0c30203 (run 40151407427), que es el build que se estaba probando. 
 1. Descargar el paquete de la última ejecución verde de Actions e instalar.
 2. Prueba guiada de Excel Link y de Project Setup en copias de modelos; anotar resultados en la columna R de `MATRIZ.md`.
 3. Pendientes: escribir parámetros adicionales de sheet/title block, copiar el recorte de una vista de referencia y crear un tipo de viewport derivado sin título (§8 de `PROJECT_SETUP.md`).
+
+## View Range Visualizer (versión 0.5.0)
+
+Quinta herramienta (panel «Views»). Guía y comprobaciones pendientes en Revit: `docs/VIEW_RANGE_VISUALIZER.md`.
+- Proyecto de lógica `CausaFix.ViewRange` (sin Revit/WPF); adaptador `CausaFix.Revit/ViewRange`; ventana `CausaFix.Addin/Modules/ViewRange`; una línea en `ModuleRegistry`.
+- Gráficos con DirectContext3D (sin elementos en el modelo); estado por documento en memoria, separado de los gráficos.
+- Ejecutado aquí: 17 pruebas de núcleo nuevas (189/189 en .NET 8 y Mono), compilación del adaptador contra los stubs 2024/2026, comprobación de sintaxis de la UI.
+- Pendiente: compilación real y comprobación WPF en CI (requiere subir los cambios) y las 12 comprobaciones dentro de Revit.

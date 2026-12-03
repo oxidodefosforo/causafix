@@ -53,6 +53,7 @@ namespace CausaFix.Addin.Bootstrap
             new ProjectSetupModule(),
             new ProjectCleanupModule(),
             new CausaFix.Addin.Modules.Keynotes.KeynoteManagerModule(),
+            new CausaFix.Addin.Modules.ViewRange.ViewRangeVisualizerModule(),
             new SuiteModule()
         };
     }

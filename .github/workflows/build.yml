@@ -43,7 +43,7 @@ jobs:
 
       # Real Project Setup window clicked with the real mouse/keyboard (SendInput) on the runner's desktop.
       # Exit code 2 = input could not reach the window here: reported as a warning, not as passed.
-      - name: WPF interaction checks (Project Setup rule list, Project Cleanup window, Keynote Manager)
+      - name: WPF interaction checks (Project Setup rule list, Project Cleanup window, Keynote Manager, View Range Visualizer)
         timeout-minutes: 10
         shell: pwsh
         run: |
