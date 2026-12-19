@@ -200,8 +200,27 @@ namespace CausaFix.Addin.Shared
         /// <summary>Registers an open tool window with the code namespaces that belong to it (for the UI guard).</summary>
         public static void RegisterWindow(Window w, params string[] namespaces)
         {
+            FitToScreen(w);
             lock (Gate) ToolWindows.Add(new KeyValuePair<Window, string[]>(w, namespaces));
             w.Closed += (s, e) => { lock (Gate) ToolWindows.RemoveAll(p => ReferenceEquals(p.Key, w)); };
+        }
+
+        /// <summary>
+        /// Shrinks a tool window (and its minimum size) to the screen's work area, so it opens whole on small screens
+        /// (e.g. 1024 × 768 or a laptop at 150 %) instead of with its buttons off-screen.
+        /// </summary>
+        public static void FitToScreen(Window w)
+        {
+            try
+            {
+                Rect a = SystemParameters.WorkArea;
+                if (a.Width < 100 || a.Height < 100) return;
+                if (w.MinWidth > a.Width) w.MinWidth = a.Width;
+                if (w.MinHeight > a.Height) w.MinHeight = a.Height;
+                if (!double.IsNaN(w.Width) && w.Width > a.Width) w.Width = a.Width;
+                if (!double.IsNaN(w.Height) && w.Height > a.Height) w.Height = a.Height;
+            }
+            catch (Exception ex) { Services.Log.Info("FitToScreen: " + ex.Message); }
         }
 
         private static string AllText(Exception ex)

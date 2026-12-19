@@ -4,7 +4,7 @@
         xmlns:m="clr-namespace:CausaFix.Conduits.Model;assembly=CausaFix.Conduits"
         x:Name="Root"
         Title="CausaFixIt · Conduit Modeling" Icon="/CausaFix.Addin;component/Assets/causafixit-32.png"
-        Width="1280" Height="820" MinWidth="1100" MinHeight="680"
+        Width="1280" Height="820" MinWidth="960" MinHeight="600"
         WindowStartupLocation="CenterScreen" UseLayoutRounding="True" TextOptions.TextFormattingMode="Display"
         FontFamily="Segoe UI" FontSize="12" Background="#F7F9FA">
     <Window.Resources>
@@ -46,9 +46,9 @@
 
         <Grid Grid.Row="1" Margin="10,8,10,4">
             <Grid.ColumnDefinitions>
-                <ColumnDefinition Width="440" />
+                <ColumnDefinition Width="2*" MinWidth="340" MaxWidth="460" />
                 <ColumnDefinition Width="10" />
-                <ColumnDefinition Width="*" />
+                <ColumnDefinition Width="3*" MinWidth="480" />
             </Grid.ColumnDefinitions>
 
             <!-- Left: selection and profile -->
@@ -94,7 +94,7 @@
                         </WrapPanel>
                         <TextBlock DockPanel.Dock="Bottom" Text="{Binding OrientationText}" Style="{StaticResource Hint}" Margin="8,2" />
                         <Border BorderBrush="#E3E7EA" BorderThickness="0,1,0,1" Background="White">
-                            <Canvas x:Name="ProfileCanvas" Height="300" ClipToBounds="True" Background="White" AutomationProperties.Name="Endpoint profile" />
+                            <Canvas x:Name="ProfileCanvas" Height="260" ClipToBounds="True" Background="White" AutomationProperties.Name="Endpoint profile" />
                         </Border>
                     </DockPanel>
                 </Border>
@@ -106,23 +106,23 @@
             <!-- Right: 3D preview, settings, pairs -->
             <Grid Grid.Column="2">
                 <Grid.RowDefinitions>
-                    <RowDefinition Height="2*" MinHeight="220" />
+                    <RowDefinition Height="2*" MinHeight="150" />
                     <RowDefinition Height="Auto" />
-                    <RowDefinition Height="1.3*" MinHeight="150" />
+                    <RowDefinition Height="1.3*" MinHeight="110" />
                 </Grid.RowDefinitions>
 
                 <Border Style="{StaticResource Panel}">
                     <DockPanel>
                         <Border DockPanel.Dock="Top" Background="{StaticResource PanelHeader}" Padding="8,3">
                             <DockPanel>
-                                <TextBlock Text="3D preview of the planned routes (nothing exists in Revit until Apply)" FontWeight="SemiBold" VerticalAlignment="Center" />
-                                <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
+                                <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
                                     <Button Content="Top" Click="OnViewTop" />
                                     <Button Content="Front" Click="OnViewFront" />
                                     <Button Content="Right" Click="OnViewRight" />
                                     <Button Content="Iso" Click="OnViewIso" />
                                     <Button Content="Fit" Click="OnFit" />
                                 </StackPanel>
+                                <TextBlock Text="3D preview of the planned routes (nothing exists in Revit until Apply)" FontWeight="SemiBold" VerticalAlignment="Center" TextWrapping="Wrap" />
                             </DockPanel>
                         </Border>
                         <TextBlock DockPanel.Dock="Bottom" Style="{StaticResource Hint}" Margin="8,2"

@@ -291,8 +291,8 @@ namespace CausaFix.Ui.Tests
             };
             var dlg = new CausaFix.Core.Tests.FakeConduitDialogs();
             var vm = new CausaFix.Conduits.ViewModels.ConduitLoomViewModel(gw, dlg, CausaFix.Conduits.Model.RouteMode.Offset);
-            var win = new CausaFix.Addin.Modules.Conduits.ConduitModelingWindow { DataContext = vm, WindowStartupLocation = WindowStartupLocation.Manual, Left = 0, Top = 0, Topmost = true,
-                Width = Math.Min(1280, SystemParameters.WorkArea.Width), Height = Math.Min(820, SystemParameters.WorkArea.Height) };
+            var win = new CausaFix.Addin.Modules.Conduits.ConduitModelingWindow { DataContext = vm, WindowStartupLocation = WindowStartupLocation.Manual, Left = 0, Top = 0, Topmost = true };
+            CausaFix.Addin.Shared.Diagnostics.FitToScreen(win);   // what RegisterWindow does for every tool window
             win.Closed += (s, e) => vm.Detach();
             bool closed = false;
             win.Closed += (s, e) => closed = true;
@@ -326,17 +326,17 @@ namespace CausaFix.Ui.Tests
                 Pump(800);
                 Check(gw.Calls.Contains("Apply 6"), "one Apply request with 6 routes");
                 Step("conduits: close");
+                var area = SystemParameters.WorkArea;
+                Check(win.ActualWidth <= area.Width + 1 && win.ActualHeight <= area.Height + 1, "the window fits the screen (" + (int)win.ActualWidth + "×" + (int)win.ActualHeight + " in " + area.Width + "×" + area.Height + ")");
                 var close = Find<Button>(win, b => b.Name == "CloseButton");
-                if (close != null) Click(close);
-                Pump(300);
-                if (!closed && close != null)
+                if (close != null)
                 {
-                    // The runner's screen may be smaller than the window: press the button through its automation peer.
-                    Console.WriteLine("  INFO  Close button not reached by the mouse (screen " + SystemParameters.WorkArea.Width + "×" + SystemParameters.WorkArea.Height + "); invoked directly");
-                    ((System.Windows.Automation.Provider.IInvokeProvider)new System.Windows.Automation.Peers.ButtonAutomationPeer(close).GetPattern(System.Windows.Automation.Peers.PatternInterface.Invoke)).Invoke();
-                    Pump(300);
+                    var corner = close.PointToScreen(new Point(close.ActualWidth, close.ActualHeight));
+                    Check(corner.X <= area.Right + 1 && corner.Y <= area.Bottom + 1, "Close button is on screen");
+                    Click(close);
                 }
-                Check(closed && gw.Subscribers == 0, "Close leaves no handler (closed=" + closed + ", handlers=" + gw.Subscribers + ")");
+                Pump(300);
+                Check(closed && gw.Subscribers == 0, "a real click on Close closes the window and leaves no handler (closed=" + closed + ", handlers=" + gw.Subscribers + ")");
             }
             finally { if (!closed) { win.ForceClose = true; win.Close(); Pump(100); } }
         }
