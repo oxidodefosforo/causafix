@@ -16,6 +16,7 @@
     <ProjectReference Include="..\..\src\CausaFix.ProjectCleanup\CausaFix.ProjectCleanup.csproj" />
     <ProjectReference Include="..\..\src\CausaFix.Keynotes\CausaFix.Keynotes.csproj" />
     <ProjectReference Include="..\..\src\CausaFix.ViewRange\CausaFix.ViewRange.csproj" />
+    <ProjectReference Include="..\..\src\CausaFix.Conduits\CausaFix.Conduits.csproj" />
   </ItemGroup>
   <ItemGroup Condition="'$(TargetFramework)' == 'net48'">
     <Reference Include="System.IO.Compression" />

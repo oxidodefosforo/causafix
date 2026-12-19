@@ -73,10 +73,13 @@ namespace CausaFix.Addin.Bootstrap
                     if (spec.Large) panel.AddItem(data);
                     else small.Add(data);
                 }
-                // Small buttons are stacked in groups of up to three.
-                for (int i = 0; i < small.Count; i += 3)
+                // Small buttons are stacked in groups of up to three, balanced (4 → 2 + 2, 5 → 3 + 2) so none is left alone.
+                int groups = (small.Count + 2) / 3;
+                for (int g = 0, i = 0; g < groups; g++)
                 {
-                    var group = small.Skip(i).Take(3).ToList();
+                    int size = (small.Count - i + (groups - g) - 1) / (groups - g);
+                    var group = small.Skip(i).Take(size).ToList();
+                    i += size;
                     if (group.Count == 1) panel.AddItem(group[0]);
                     else if (group.Count == 2) panel.AddStackedItems(group[0], group[1]);
                     else panel.AddStackedItems(group[0], group[1], group[2]);

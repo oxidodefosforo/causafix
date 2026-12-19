@@ -1,0 +1,15 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!--
+    Conduit Modeling logic: endpoint profiles, pairing, route geometry (offset, kick 90, saddles), validation,
+    clash checks, preview meshes, units and the view model. No WPF and no Revit API (tested on any machine).
+    Revit access goes through IConduitGateway (CausaFix.Revit/Conduits).
+  -->
+  <PropertyGroup>
+    <TargetFrameworks>net48;net8.0</TargetFrameworks>
+    <RootNamespace>CausaFix.Conduits</RootNamespace>
+    <AssemblyName>CausaFix.Conduits</AssemblyName>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\CausaFix.Core\CausaFix.Core.csproj" />
+  </ItemGroup>
+</Project>

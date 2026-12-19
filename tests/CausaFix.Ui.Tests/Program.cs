@@ -59,6 +59,7 @@ namespace CausaFix.Ui.Tests
                 KeynoteManagerWindowRows();
                 ExcelLinkWindowOpens();
                 ViewRangeVisualizerWindowShowsAndKeepsState();
+                ConduitModelingWindowPairsAndPreviews();
             }
             catch (Exception ex) { Fail("exception: " + ex); }
             Print();
@@ -276,6 +277,62 @@ namespace CausaFix.Ui.Tests
             finally { if (!closed) { win.ForceClose = true; win.Close(); Pump(100); } }
         }
 
+        // ------------------------------------------------------------------ Conduit Modeling window
+
+        /// <summary>The real window over a simulated model: pick both clusters, click a source end and its target in the profile
+        /// (real mouse), the predicted pairs fill the table and the 3D preview, Apply sends one request, Close leaves no handler.</summary>
+        private static void ConduitModelingWindowPairsAndPreviews()
+        {
+            Step("conduits: open");
+            var gw = new CausaFix.Core.Tests.FakeConduitGateway
+            {
+                Sources = CausaFix.Core.Tests.Racks.Rack(new CausaFix.Conduits.Geometry.Vec3(0, 0, 3), CausaFix.Conduits.Geometry.Vec3.UnitX, 2, 3, 0.5),
+                Targets = CausaFix.Core.Tests.Racks.FacingRack(new CausaFix.Conduits.Geometry.Vec3(14, 1, 4), CausaFix.Conduits.Geometry.Vec3.UnitX, 2, 3, 0.5)
+            };
+            var dlg = new CausaFix.Core.Tests.FakeConduitDialogs();
+            var vm = new CausaFix.Conduits.ViewModels.ConduitLoomViewModel(gw, dlg, CausaFix.Conduits.Model.RouteMode.Offset);
+            var win = new CausaFix.Addin.Modules.Conduits.ConduitModelingWindow { DataContext = vm, WindowStartupLocation = WindowStartupLocation.Manual, Left = 0, Top = 0, Topmost = true };
+            win.Closed += (s, e) => vm.Detach();
+            bool closed = false;
+            win.Closed += (s, e) => closed = true;
+            win.Show(); win.Activate(); win.Initialize(); Pump(800);
+            try
+            {
+                EnglishAndNotClipped(win, "Conduit Modeling");
+                var pick = Find<Button>(win, b => b.Name == "PickSourcesButton");
+                if (pick != null) Click(pick);
+                Pump(300);
+                var pickT = Find<Button>(win, b => b.Name == "PickTargetsButton");
+                if (pickT != null) Click(pickT);
+                Pump(500);
+                Check(vm.Markers.Count == 12, "profile shows the 12 ends (" + vm.Markers.Count + ")");
+                Step("conduits: click a source end and its target");
+                var src = Find<Border>(win, b => System.Windows.Automation.AutomationProperties.GetName(b) == "Source end " + gw.Sources[0].ElementId);
+                Check(src != null, "source marker is a clickable element");
+                if (src != null) Click(src);
+                Pump(300);
+                var tgt = Find<Border>(win, b => System.Windows.Automation.AutomationProperties.GetName(b) == "Target end " + gw.Targets[0].ElementId);
+                Check(tgt != null, "target marker is a clickable element");
+                if (tgt != null) Click(tgt);
+                Pump(500);
+                Check(vm.MatchedCount == 6 && vm.ValidCount == 6, "two clicks pair the rack: " + vm.SummaryText);
+                var grid = Find<DataGrid>(win, g => g.Name == "PairsGrid");
+                Check(grid != null && grid.Items.Count == 6, "pair table lists 6 pairs");
+                Check(vm.SummaryText.Contains("planned"), "routes are labelled as planned before Apply");
+                var apply = Find<Button>(win, b => b.Name == "ApplyButton");
+                Check(apply != null && apply.IsEnabled, "Apply enabled");
+                if (apply != null) Click(apply);
+                Pump(800);
+                Check(gw.Calls.Contains("Apply 6"), "one Apply request with 6 routes");
+                Step("conduits: close");
+                var close = Find<Button>(win, b => b.Name == "CloseButton");
+                if (close != null) Click(close);
+                Pump(300);
+                Check(closed && gw.Subscribers == 0, "Close leaves no handler");
+            }
+            finally { if (!closed) { win.ForceClose = true; win.Close(); Pump(100); } }
+        }
+
         // ------------------------------------------------------------------ View Range Visualizer window
 
         /// <summary>
@@ -399,6 +456,8 @@ namespace CausaFix.Ui.Tests
                     Check(Find<Button>(win, b => (b.Content as string) == n) != null, "toolbar keeps " + n);
                 var more = (Button)win.FindName("MoreButton");
                 var headers = more.ContextMenu.Items.OfType<MenuItem>().Select(m => m.Header as string).ToList();
+                var expectedMore = new[] { "Change key…", "Delete", "Outdent", "Indent", "Copy branch", "Paste into selection", "Copy key", "Copy text", "UPPERCASE", "lowercase", "Title Case", "Sentence case", "UPPERCASE entire branch", "Save text as template…", "Expand all", "Collapse all", "Discard all changes…" };
+                Check(expectedMore.All(headers.Contains), "every existing More command is still there (" + string.Join(", ", expectedMore.Where(x => !headers.Contains(x))) + " missing)");
                 Check(headers.Take(4).SequenceEqual(new[] { "Change key…", "Delete", "Outdent", "Indent" }) && headers.Contains("Copy branch") && headers.Contains("Discard all changes…"),
                       "More menu starts with Change key…, Delete, Outdent, Indent and keeps its items (" + string.Join(", ", headers) + ")");
                 vm.Select("E-LTG-002"); Pump(200);

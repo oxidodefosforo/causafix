@@ -81,13 +81,15 @@ namespace Autodesk.Revit.DB
         public static XYZ Zero => throw X_.N();
         public static XYZ operator -(XYZ a, XYZ b) => throw X_.N();
         public static XYZ operator +(XYZ a, XYZ b) => throw X_.N();
+        public static XYZ operator *(XYZ a, double k) => throw X_.N();
+        public double DistanceTo(XYZ b) => throw X_.N();
         public double GetLength() => throw X_.N();
     }
     internal static class X_ { public static Exception N() => new NotImplementedException(); }
 
     public class Transform : APIObject
     {
-        public XYZ Origin => throw X.N(); public XYZ BasisX => throw X.N(); public XYZ BasisY => throw X.N();
+        public XYZ Origin => throw X.N(); public XYZ BasisX => throw X.N(); public XYZ BasisY => throw X.N(); public XYZ BasisZ => throw X.N();
         public XYZ OfPoint(XYZ p) => throw X.N();
         public Transform Multiply(Transform right) => throw X.N();
     }
@@ -112,10 +114,39 @@ namespace Autodesk.Revit.DB
     public class ViewCropRegionShapeManager : APIObject { public bool ShapeSet => throw X.N(); }
 
     public class Curve : APIObject { public XYZ GetEndPoint(int i) => throw X.N(); }
+    public class Line : Curve { public static Line CreateBound(XYZ a, XYZ b) => throw X.N(); }
+    public class LocationCurve : Location { public Curve Curve { get => throw X.N(); set => throw X.N(); } }
+    public class WorksetId { public int IntegerValue => throw X.N(); public static WorksetId InvalidWorksetId => throw X.N(); }
+    public class DesignOption : Element { }
+    public enum ConnectorType { Invalid = 0, End = 1, Curve = 2, Physical = 19, Logical = 64, BlankEnd = 129, AnyEnd = 131, MasterSurface = 256, NodeReference = 512, EndSurface = 1024, Reference = 2048 }
+    public enum Domain { DomainUndefined, DomainHvac, DomainPiping, DomainElectrical, DomainCableTrayConduit }
+    public class ConnectorSet : APIObject, IEnumerable
+    {
+        public int Size => throw X.N();
+        public IEnumerator GetEnumerator() => throw X.N();
+    }
+    public class Connector : APIObject
+    {
+        public XYZ Origin => throw X.N();
+        public Transform CoordinateSystem => throw X.N();
+        public bool IsConnected => throw X.N();
+        public ConnectorType ConnectorType => throw X.N();
+        public Domain Domain => throw X.N();
+        public Element Owner => throw X.N();
+        public ConnectorSet AllRefs => throw X.N();
+    }
+    public class ConnectorManager : APIObject { public ConnectorSet Connectors => throw X.N(); }
+    public class MEPCurveType : ElementType { public FamilySymbol Elbow => throw X.N(); public FamilySymbol Union => throw X.N(); }
+    public class MEPCurve : Element
+    {
+        public ConnectorManager ConnectorManager => throw X.N();
+        public Level ReferenceLevel => throw X.N();
+        public double Diameter => throw X.N();
+    }
     public enum CategoryType { Invalid, Model, Annotation, Internal, AnalyticalModel }
     public enum GraphicsStyleType { Projection, Cut }
     public enum BuiltInCategory { INVALID = -1, OST_TitleBlocks = -2000280, OST_VolumeOfInterest = -2006000, OST_Viewports = -2000510, OST_Rooms = -2000160, OST_MEPSpaces = -2003600, OST_Areas = -2003200, OST_Sheets = -2003100, OST_Views = -2000279, OST_Lines = -2000051, OST_ProjectInformation = -2003101, OST_KeynoteTags = -2005004, OST_Materials = -2000700, OST_PlanRegion = -2000191 }
-    public enum BuiltInParameter { INVALID = -1, VIEW_SCALE_PULLDOWN_METRIC = -1005150, VIEW_SCALE = -1005151, VIEW_DISCIPLINE = -1005152, VIEWER_VOLUME_OF_INTEREST_CROP = -1005153, VIEWER_CROP_REGION = -1005154, SHEET_WIDTH = -1005155, SHEET_HEIGHT = -1005156, VIEW_DESCRIPTION = -1005157, ALL_MODEL_MARK = -1001203, ELEM_TYPE_PARAM = -1002052, ELEM_FAMILY_AND_TYPE_PARAM = -1002051, ELEM_FAMILY_PARAM = -1002053, SYMBOL_ID_PARAM = -1002050, KEY_VALUE = -1010106, KEY_SOURCE_PARAM = -1010107, KEYNOTE_PARAM = -1002002, LEVEL_IS_BUILDING_STORY = -1007111, PLAN_VIEW_RANGE = -1007339 }
+    public enum BuiltInParameter { INVALID = -1, VIEW_SCALE_PULLDOWN_METRIC = -1005150, VIEW_SCALE = -1005151, VIEW_DISCIPLINE = -1005152, VIEWER_VOLUME_OF_INTEREST_CROP = -1005153, VIEWER_CROP_REGION = -1005154, SHEET_WIDTH = -1005155, SHEET_HEIGHT = -1005156, VIEW_DESCRIPTION = -1005157, ALL_MODEL_MARK = -1001203, ELEM_TYPE_PARAM = -1002052, ELEM_FAMILY_AND_TYPE_PARAM = -1002051, ELEM_FAMILY_PARAM = -1002053, SYMBOL_ID_PARAM = -1002050, KEY_VALUE = -1010106, KEY_SOURCE_PARAM = -1010107, KEYNOTE_PARAM = -1002002, RBS_CONDUIT_DIAMETER_PARAM = -1140106, RBS_CONDUIT_OUTER_DIAM_PARAM = -1140105, ELEM_PARTITION_PARAM = -1002067, PHASE_CREATED = -1012101, LEVEL_IS_BUILDING_STORY = -1007111, PLAN_VIEW_RANGE = -1007339 }
     public enum ViewType { Undefined, FloorPlan, CeilingPlan, Elevation, ThreeD, Schedule, DrawingSheet, ProjectBrowser, Report, DraftingView, Legend, SystemBrowser, EngineeringPlan, AreaPlan, Section, Detail, CostReport, LoadsReport, PresureLossReport, ColumnSchedule, PanelSchedule, Walkthrough, Rendering, SystemsAnalysisReport, Internal }
     public enum TemporaryViewMode { RevealHiddenElements, TemporaryHideIsolate, WorksharingDisplay, RevealConstraints, TemporaryViewProperties }
     public enum CheckoutStatus { OwnedByCurrentUser, OwnedByOtherUser, NotOwned }
@@ -254,6 +285,8 @@ namespace Autodesk.Revit.DB
         public void SetEntity(Autodesk.Revit.DB.ExtensibleStorage.Entity entity) => throw X.N();
         public BoundingBoxXYZ get_BoundingBox(View view) => throw X.N();
         public bool IsValidObject => throw X.N();
+        public DesignOption DesignOption => throw X.N();
+        public WorksetId WorksetId => throw X.N();
         public void Dispose() { }
     }
 
@@ -282,9 +315,11 @@ namespace Autodesk.Revit.DB
 
     public class Instance : Element { public Transform GetTransform() => throw X.N(); }
 
+    public class MEPModel : APIObject { public ConnectorManager ConnectorManager => throw X.N(); }
     public class FamilyInstance : Instance
     {
         public FamilySymbol Symbol => throw X.N();
+        public MEPModel MEPModel => throw X.N();
     }
 
     public class Family : Element
@@ -564,6 +599,8 @@ namespace Autodesk.Revit.DB
         public void Regenerate() => throw X.N();
         public BindingMap ParameterBindings => throw X.N();
         public ICollection<ElementId> Delete(ElementId id) => throw X.N();
+        public ICollection<ElementId> Delete(ICollection<ElementId> ids) => throw X.N();
+        public Autodesk.Revit.Creation.Document Create => throw X.N();
         public Autodesk.Revit.ApplicationServices.Application Application => throw X.N();
         public ElementId GetDefaultFamilyTypeId(ElementId categoryId) => throw X.N();
         public bool IsValidObject => throw X.N();
@@ -706,6 +743,7 @@ namespace Autodesk.Revit.UI.Selection
     public class Selection
     {
         public Reference PickObject(ObjectType t, ISelectionFilter f, string prompt) => throw new NotImplementedException();
+        public IList<Reference> PickObjects(ObjectType t, ISelectionFilter f, string prompt) => throw new NotImplementedException();
         public XYZ PickPoint(string prompt) => throw new NotImplementedException();
         public ICollection<ElementId> GetElementIds() => throw new NotImplementedException();
         public void SetElementIds(ICollection<ElementId> ids) => throw new NotImplementedException();
@@ -777,6 +815,11 @@ namespace Autodesk.Revit.DB.Electrical
     public class PanelScheduleTemplate : Element { }
     public class PanelScheduleSheetInstance : Element { public ElementId ScheduleId => throw new System.NotImplementedException(); }
     public class ElectricalSystem : Element { }
+    public class ConduitType : MEPCurveType { public bool IsWithFitting => throw new System.NotImplementedException(); }
+    public class Conduit : MEPCurve
+    {
+        public static Conduit Create(Document document, ElementId conduitTypeId, XYZ startPoint, XYZ endPoint, ElementId levelId) => throw new System.NotImplementedException();
+    }
 }
 
 namespace Autodesk.Revit.DB.Events
@@ -906,5 +949,15 @@ namespace Autodesk.Revit.DB.DirectContext3D
         public static bool IsTransparentPass() => throw new NotImplementedException();
         public static bool IsInterrupted() => throw new NotImplementedException();
         public static void FlushBuffer(VertexBuffer vertexBuffer, int vertexCount, IndexBuffer indexBuffer, int indexCount, VertexFormat vertexFormat, EffectInstance effectInstance, PrimitiveType primitiveType, int start, int primitiveCount) => throw new NotImplementedException();
+    }
+}
+
+namespace Autodesk.Revit.Creation
+{
+    using Autodesk.Revit.DB;
+    public class Document
+    {
+        public FamilyInstance NewElbowFitting(Connector connector1, Connector connector2) => throw new System.NotImplementedException();
+        public FamilyInstance NewUnionFitting(Connector connector1, Connector connector2) => throw new System.NotImplementedException();
     }
 }

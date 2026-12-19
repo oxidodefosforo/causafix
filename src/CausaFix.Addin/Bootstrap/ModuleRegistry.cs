@@ -54,6 +54,7 @@ namespace CausaFix.Addin.Bootstrap
             new ProjectCleanupModule(),
             new CausaFix.Addin.Modules.Keynotes.KeynoteManagerModule(),
             new CausaFix.Addin.Modules.ViewRange.ViewRangeVisualizerModule(),
+            new CausaFix.Addin.Modules.Conduits.ConduitModelingModule(),
             new SuiteModule()
         };
     }

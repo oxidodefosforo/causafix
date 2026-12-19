@@ -1,4 +1,4 @@
-# Matriz de funciones – CausaFixIt 0.5.0 (Excel Link + Project Setup + Project Cleanup + Keynote Manager + View Range Visualizer)
+# Matriz de funciones – CausaFixIt 0.6.0 (Excel Link + Project Setup + Project Cleanup + Keynote Manager + View Range Visualizer + Conduit Modeling)
 
 Estado: **Implementado** · **Restringido** (implementado con un límite deliberado) · **Pendiente** (no incluido en 0.1.0).
 
@@ -175,7 +175,7 @@ C = cubierto por pruebas automáticas (núcleo, Revit simulado, archivos reales)
 | Re-key | Explícito; hijas y referencias del modelo (etiquetas de usuario, tipos, materiales) en un Deshacer; bloqueos | Implementado | C | ☐ |
 | Eliminar | Revisión con uso; rama completa | Implementado | C | ☐ |
 | Importar / exportar | TXT Revit y pyRevit; nuevas/iguales/conflicto sin sobrescritura silenciosa; exportar filtradas con padres | Implementado | C | ☐ |
-| pyRevit DeffrelDB | Detectado, solo lectura, copia estándar, bloqueos intactos | Implementado | C | ☐ |
+| pyRevit DeffrelDB | Edited in place in its own format (0.6.0); record locks and write sidecar respected; stale sidecar released only on request | Implemented | T | ☐ |
 | Buscar y filtrar | Búsqueda con retardo, uso, origen, rama, regex validadas | Implementado | C, W | ☐ |
 | Uso | Etiquetas (usuario/elemento/material, vistas) y asignaciones; fallo = desconocido | Implementado | C | ☐ |
 | Guardar seguro | Hash, combinación a 3 bandas con elección, copia de seguridad, temporal + Replace, verificación | Implementado | C | ☐ |
@@ -199,3 +199,27 @@ C = cubierto por pruebas automáticas (núcleo, Revit simulado, archivos reales)
 | Refresco tras cambios del modelo; plano eliminado; cierre de documento | Implementado | F (simulado), R pendiente |
 | Plan Regions | Restringido (solo aviso; se muestra el View Range principal) | R pendiente |
 | Secciones/alzados | Restringido (no soportados) | — |
+
+## Keynote Manager 0.6.0 — the selected TXT is the library
+
+| Function | Status | Verification |
+|---|---|---|
+| Open an existing TXT → editable immediately, Save writes to the same path, no Save As / New file / import needed | Implemented | T (KeynoteSameFileTests) |
+| Save & Reload of an unlinked file offers to link that same file; No = save only, editing continues | Implemented | T |
+| Import keeps the save destination; Export / Save As / New only on request | Implemented | T |
+| Denied write: actual cause, draft kept, original untouched, no false success | Implemented | T |
+| pyRevit (DeffrelDB) file: in-place edit, metadata/lock table/encoding/line endings kept, record locks block only their keynotes, concurrent edit merged | Implemented | T; R pending (reopen in pyRevit) |
+
+## Conduit Modeling (0.6.0)
+
+| Function | Status | Verification |
+|---|---|---|
+| Selection of two clusters (pick or current selection), open ends, flip end | Implemented | T (fake), R pending |
+| Profile in the run frame (rows/tiers, tilted racks), seed + prediction (Hungarian, 8 orientations), overrides, mirror/rotate, undo, ambiguity | Implemented | T |
+| Offset / rolling offset with common bend planes | Implemented | T, R pending |
+| Kick 90 (side swap, coplanar 90) | Implemented | T, R pending |
+| 3-point saddle (center angle, roll), 4-point saddle (width, roll) | Implemented | T, R pending |
+| Validation: angles per mode, bend room, trimming limits, diameters, elbow family, pinned/group/option/ownership, route clearance | Implemented | T |
+| Native conduits + elbows, one transaction, all-or-nothing or valid-only, verification of connections, revise/remove last attempt | Implemented | C (CI), R pending |
+| WPF window: profile with clickable markers, pair table, 3D preview (orbit/pan/zoom/standard views), settings | Implemented | WPF check in CI |
+| Types without fittings, concentric bends, whole-model clash avoidance | Restricted (see docs/CONDUIT_MODELING.md §5) | R pending |

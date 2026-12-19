@@ -170,3 +170,9 @@ Quinta herramienta (panel «Views»). Guía y comprobaciones pendientes en Revit
 - Gráficos con DirectContext3D (sin elementos en el modelo); estado por documento en memoria, separado de los gráficos.
 - Ejecutado aquí: 17 pruebas de núcleo nuevas (189/189 en .NET 8 y Mono), compilación del adaptador contra los stubs 2024/2026, comprobación de sintaxis de la UI.
 - Pendiente: compilación real y comprobación WPF en CI (requiere subir los cambios) y las 12 comprobaciones dentro de Revit.
+
+## Versión 0.6.0: Keynote Manager edita el TXT seleccionado + Conduit Modeling
+
+- Keynote Manager: el TXT abierto es la biblioteca; Save escribe en la misma ruta; archivos de pyRevit editados en su formato (adaptador propio `PyRevitKeynoteFile`, sin código de pyRevit). Commit separado.
+- Conduit Modeling: proyecto `CausaFix.Conduits` (emparejamiento, geometría, validación, vista previa, ventana), adaptador `CausaFix.Revit/Conduits/ConduitService.cs`, módulo `CausaFix.Addin/Modules/Conduits` (panel "Conduit Modeling", 5 botones, misma ventana). Guía: `docs/CONDUIT_MODELING.md`.
+- Pruebas aquí: 225/225 en .NET 8 y Mono; compilación contra stubs 2024/2026. Compilación real y comprobación WPF en CI. Nada probado dentro de Revit.
