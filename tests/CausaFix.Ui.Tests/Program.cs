@@ -291,7 +291,8 @@ namespace CausaFix.Ui.Tests
             };
             var dlg = new CausaFix.Core.Tests.FakeConduitDialogs();
             var vm = new CausaFix.Conduits.ViewModels.ConduitLoomViewModel(gw, dlg, CausaFix.Conduits.Model.RouteMode.Offset);
-            var win = new CausaFix.Addin.Modules.Conduits.ConduitModelingWindow { DataContext = vm, WindowStartupLocation = WindowStartupLocation.Manual, Left = 0, Top = 0, Topmost = true };
+            var win = new CausaFix.Addin.Modules.Conduits.ConduitModelingWindow { DataContext = vm, WindowStartupLocation = WindowStartupLocation.Manual, Left = 0, Top = 0, Topmost = true,
+                Width = Math.Min(1280, SystemParameters.WorkArea.Width), Height = Math.Min(820, SystemParameters.WorkArea.Height) };
             win.Closed += (s, e) => vm.Detach();
             bool closed = false;
             win.Closed += (s, e) => closed = true;
@@ -328,7 +329,14 @@ namespace CausaFix.Ui.Tests
                 var close = Find<Button>(win, b => b.Name == "CloseButton");
                 if (close != null) Click(close);
                 Pump(300);
-                Check(closed && gw.Subscribers == 0, "Close leaves no handler");
+                if (!closed && close != null)
+                {
+                    // The runner's screen may be smaller than the window: press the button through its automation peer.
+                    Console.WriteLine("  INFO  Close button not reached by the mouse (screen " + SystemParameters.WorkArea.Width + "×" + SystemParameters.WorkArea.Height + "); invoked directly");
+                    ((System.Windows.Automation.Provider.IInvokeProvider)new System.Windows.Automation.Peers.ButtonAutomationPeer(close).GetPattern(System.Windows.Automation.Peers.PatternInterface.Invoke)).Invoke();
+                    Pump(300);
+                }
+                Check(closed && gw.Subscribers == 0, "Close leaves no handler (closed=" + closed + ", handlers=" + gw.Subscribers + ")");
             }
             finally { if (!closed) { win.ForceClose = true; win.Close(); Pump(100); } }
         }
