@@ -38,8 +38,10 @@ namespace CausaFix.Keynotes.Format
         /// <summary>Lines that are not a valid record (kept as they are unless the user drops them).</summary>
         public List<UnparsedLine> Unparsed { get; } = new List<UnparsedLine>();
         public List<LibraryIssue> Issues { get; } = new List<LibraryIssue>();
-        /// <summary>pyRevit DeffrelDB-managed file (metadata, tables, locks): read-only here; import a standard copy instead.</summary>
+        /// <summary>pyRevit keynote file (DeffrelDB metadata, tables, locks). Edited in place through <see cref="PyRevit"/>.</summary>
         public bool IsDeffrelDb { get; set; }
+        /// <summary>Structure of a pyRevit file (null for a standard Revit TXT): used to write it back in its own format.</summary>
+        public PyRevitKeynoteFile PyRevit { get; set; }
         public string Hash { get; set; } = string.Empty;
         public long Length { get; set; }
         public bool HadCrLf { get; set; } = true;
@@ -53,7 +55,6 @@ namespace CausaFix.Keynotes.Format
     public static class KeynoteFormat
     {
         private static readonly Regex DeffrelMeta = new Regex(@"@(datastore|db|table)\(", RegexOptions.Compiled);
-        private static readonly Regex DeffrelTable = new Regex(@"@table\((?<name>[^:)]*)", RegexOptions.Compiled);
 
         public static string Sha256(byte[] bytes)
         {
@@ -69,32 +70,22 @@ namespace CausaFix.Keynotes.Format
             doc.HadCrLf = text.IndexOf("\r\n", StringComparison.Ordinal) >= 0 || text.IndexOf('\n') < 0;
             var lines = text.Replace("\r\n", "\n").Replace('\r', '\n').Split('\n');
             doc.IsDeffrelDb = lines.Any(l => l.StartsWith("#", StringComparison.Ordinal) && DeffrelMeta.IsMatch(l));
-            string table = null;
+            if (doc.IsDeffrelDb)
+            {
+                doc.PyRevit = PyRevitKeynoteFile.Parse(text);
+                doc.Library = doc.PyRevit.Library;
+                if (doc.PyRevit.Unsupported.Length > 0)
+                    doc.Issues.Add(new LibraryIssue { Kind = IssueKind.Malformed, Message = doc.PyRevit.Unsupported + " The file can be read but not written here." });
+                foreach (var issue in doc.Library.Validate()) doc.Issues.Add(issue);
+                return doc;
+            }
             for (int i = 0; i < lines.Length; i++)
             {
                 string line = lines[i];
                 int n = i + 1;
                 if (line.Trim().Length == 0) continue;
-                if (line.StartsWith("#", StringComparison.Ordinal))
-                {
-                    if (doc.IsDeffrelDb)
-                    {
-                        var m = DeffrelTable.Match(line);
-                        if (m.Success) table = m.Groups["name"].Value.Trim().Trim('"');
-                    }
-                    else doc.Preamble.Add(line);
-                    continue;
-                }
+                if (line.StartsWith("#", StringComparison.Ordinal)) { doc.Preamble.Add(line); continue; }
                 var f = line.Split('\t');
-                if (doc.IsDeffrelDb)
-                {
-                    // Only pyRevit's keynote tables ("@table(categories:…)", "@table(keynotes:…)"); locks and any other table are not keynotes.
-                    // DeffrelDB writes a missing value as NULL; tables are tab separated, values not quoted.
-                    string V(int i) => f.Length > i && f[i] != "NULL" ? f[i] : "";
-                    if (table == "categories" && f.Length >= 2) doc.Library.Records.Add(new KeynoteRecord { Key = V(0), Text = V(1) });
-                    else if (table == "keynotes" && f.Length >= 2) doc.Library.Records.Add(new KeynoteRecord { Key = V(0), Text = V(1), ParentKey = V(2) });
-                    continue;
-                }
                 if (f.Length < 2 || f.Length > 3)
                 {
                     string reason = f.Length < 2 ? "no tab between key and text" : (f.Length - 1) + " tabs (1 or 2 expected)";

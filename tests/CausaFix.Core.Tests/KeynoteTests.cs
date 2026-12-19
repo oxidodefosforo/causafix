@@ -330,10 +330,13 @@ namespace CausaFix.Core.Tests
                 string p = s.Write("kn.txt", "A\tX\r\n");
                 File.WriteAllText(s.P("kn.lock"), "pyrevit");
                 var a = s.Store.Probe(p);
-                Assert.False(a.CanWrite);
+                Assert.True(a.CanWrite, "pyRevit's write sidecar does not make a file read-only");
                 Assert.True(a.PyRevitLock);
-                Assert.Equal(SaveOutcome.Failed, s.Store.Save(p, new byte[] { 1 }, s.Store.CurrentHash(p)).Outcome);
+                var waited = s.Store.Save(p, new byte[] { 1 }, s.Store.CurrentHash(p), new SaveOptions { PyRevitSidecar = true, LockWaitMs = 200 });
+                Assert.Equal(SaveOutcome.Failed, waited.Outcome, "a pyRevit save waits for the other writer and gives up");
+                Assert.Contains("writing the file", waited.Message);
                 Assert.True(File.Exists(s.P("kn.lock")), "lock untouched");
+                Assert.Equal("X", KeynoteFormat.Read(File.ReadAllBytes(p)).Library.Find("A").Text, "file untouched");
                 File.Delete(s.P("kn.lock"));
                 File.SetAttributes(p, FileAttributes.ReadOnly);
                 Assert.Contains("read-only", s.Store.Probe(p).ReadOnlyReason);
@@ -681,7 +684,7 @@ namespace CausaFix.Core.Tests
         }
 
         [Test]
-        public static void PyRevitFileIsReadOnlyAndSaveAsMakesAStandardCopy()
+        public static void PyRevitFileSaveAsMakesAStandardCopy()
         {
             using (var s = new KeynoteSandbox())
             {
@@ -689,14 +692,13 @@ namespace CausaFix.Core.Tests
                 byte[] before = File.ReadAllBytes(py);
                 s.Gw.TablePath = py;
                 var vm = s.Vm();
-                Assert.True(vm.IsReadOnly);
-                Assert.Contains("pyRevit", vm.ReadOnlyReason);
-                Assert.False(vm.NewGroupCommand.CanExecute(null));
+                Assert.True(vm.CanEdit, "pyRevit files are edited in place");
+                Assert.True(vm.IsPyRevitFile);
                 string copy = s.P("standard.txt");
                 s.Dlg.Paths.Enqueue(copy);
                 s.Dlg.Confirms.Enqueue(true);   // link the copy
                 Run(vm.SaveAsCommand.ExecuteAsync());
-                Assert.True(before.SequenceEqual(File.ReadAllBytes(py)), "pyRevit file untouched");
+                Assert.True(before.SequenceEqual(File.ReadAllBytes(py)), "pyRevit file untouched by an explicit Save As");
                 var d = KeynoteFormat.Read(File.ReadAllBytes(copy));
                 Assert.False(d.IsDeffrelDb);
                 Assert.Equal(2, d.Library.Records.Count);

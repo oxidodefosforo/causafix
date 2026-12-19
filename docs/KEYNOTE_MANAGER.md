@@ -1,6 +1,42 @@
-# Keynote Manager (CausaFixIt 0.4.1)
+# Keynote Manager (CausaFixIt 0.6.0)
 
 Cuarta herramienta de CausaFixIt: **Documentation → Keynote Manager**. Es un editor completo del archivo de keynotes (notas clave) del modelo: crea grupos y subgrupos, añade notas, edita su texto, guarda el archivo y recarga Revit para que las etiquetas muestren el texto nuevo. Funcionalmente equivale al Keynote Manager de pyRevit, escrito en C#/WPF y sin depender de pyRevit.
+
+## 0. Editing the selected TXT (0.6.0, English)
+
+The TXT you open is the library you edit. There is no separate working copy.
+
+- **On opening the manager**: if the model's keynote table points to an accessible file, that file is loaded. Otherwise use **Open…** and pick an existing TXT. Editing does not require the file to be linked to the model.
+- **Status lines**: the window shows the full path of the active file. *File status* (what was written to disk) and *Revit status* (what the model loaded) are separate lines.
+- **Save** writes your draft to that same file at that same path.
+  - Records are matched by key: nothing is appended twice.
+  - Comments, encoding (BOM) and line endings are kept.
+  - Validation runs first: duplicate keys, missing parents, cycles, tabs or line breaks in fields.
+  - A backup is made in `%LocalAppData%\CausaFix\Keynotes\Backups`.
+  - The local draft cache is only for recovery. It never replaces the file.
+- **Save & Reload**: saves to the same path and reloads that file in Revit.
+  - If the open file is not the model's keynote file, you are asked whether to link this same file. No other file is created.
+  - Answering *No* saves the file only, and you can keep editing.
+- **Save failures**: if saving fails (no permission, file locked by another program, disconnected path, changes from sync), the actual cause is shown, the draft is kept and the original file is not changed. A failed save is never reported as success.
+- **Save and Reload are separate**: if the save succeeds and the Revit reload fails, you are told exactly that. You are offered a guarded restore of the previous file, applied only if nobody changed the file since.
+- **New file…**, **Save as…**, **Import…** and **Export** are explicit actions and are never started automatically.
+  - Import merges records into the open file after a review. It does not change where Save writes.
+
+### pyRevit keynote files (DeffrelDB)
+
+Files written by pyRevit's Keynote Manager (`# … @datastore / @db / @table` metadata) are edited **in place, in their own format**. CausaFixIt uses its own reader/writer, written from the file layout; pyRevit does not need to be installed, and no pyRevit code is included.
+
+- **What changes:** only the record lines of the `categories` table (top-level groups) and the `keynotes` table (everything with a parent).
+  - Unchanged records keep their exact line.
+  - Changed records are replaced in place, new ones are added at the end of their table, and deleted ones are removed.
+  - Metadata lines, the internal lock table, other tables, UTF-16 encoding and line endings stay as they were.
+- **Record locks:** a keynote that pyRevit has locked (`txn_db/locks_table`, someone editing it in pyRevit) cannot be changed. Save names the lock owner and writes nothing. Other keynotes can still be saved. Database, table or whole-file locks block saving.
+- **Write lock:** while writing, CausaFixIt holds pyRevit's own write sidecar `<name>.lock`.
+  - If pyRevit is writing, the save waits up to 10 s.
+  - A sidecar older than 5 minutes (left by a crash) is reported, and can be released with **More › Release stale pyRevit lock…**. It is first claimed by an atomic rename, so a new lock from a live save is never deleted.
+- **Concurrent edits:** if another user changed the file since you opened it, the usual three-way merge runs, keeping their keynotes and their lock rows.
+- **Unsupported structure:** a pyRevit file without the `categories` / `keynotes` tables is opened read-only with that reason. No replacement file is created.
+- **Save as…** from a pyRevit file still writes a standard Revit TXT copy, on request only.
 
 > Nada se escribe en el archivo hasta **Save**, y nada cambia en el modelo hasta **Save & Reload** (Save & Reload). La herramienta nunca guarda ni sincroniza el modelo.
 
@@ -8,7 +44,7 @@ Cuarta herramienta de CausaFixIt: **Documentation → Keynote Manager**. Es un e
 
 1. Abre un proyecto y pulsa **Keynote Manager**. La ventana lee la tabla de keynotes del modelo y abre su archivo configurado.
    - Si el modelo no tiene archivo, usa **New file…**. Se crea un TXT vacío en UTF-16 LE con BOM y la herramienta ofrece **vincularlo** al modelo.
-   - **Open…** abre otro TXT. Si no es el del modelo, la herramienta ofrece vincularlo (LoadFrom).
+   - **Open…** abre otro TXT y lo deja editable; vincularlo al modelo es una acción aparte (**Link to model**, o la pregunta de **Save & Reload**).
 2. **New group**: crea una nota de primer nivel (categoría). Ejemplo: clave `E`, texto `E — ELECTRICAL`.
 3. Selecciona el grupo y pulsa **New subgroup**. Ejemplo: clave `E-LTG`, texto `E-LTG — LIGHTING`, padre `E`.
 4. Selecciona el subgrupo y pulsa **New keynote (Ctrl+N)**. Ejemplo: `E-LTG-001`, `PROVIDE LIGHT FITTING AS SHOWN.`
@@ -131,9 +167,8 @@ El panel **Selection** sigue mostrando el uso de la nota seleccionada, las vista
   - Los archivos nuevos se escriben en **UTF-16 LE con BOM y CRLF**.
 - **Caracteres admitidos**: Ø, ±, °, ², µ, ñ, tildes, comillas tipográficas y guiones se conservan.
 - **pyRevit (DeffrelDB)**: se reconoce por los metadatos `# … @datastore(…) @db(…) @table(…)`. Se leen solo las tablas `categories` y `keynotes`; las de bloqueos y otras se ignoran, y `NULL` cuenta como padre vacío.
-  - El archivo se abre en **solo lectura** y nunca se modifica.
-  - **Save as…** crea una copia compatible en formato estándar, que se puede vincular.
-  - El archivo `<nombre>.lock` de pyRevit nunca se toca. Si existe, otro usuario está editando y el archivo queda en solo lectura.
+  - Desde 0.6.0 se **edita en el mismo archivo y en su formato** (ver §0): se respetan los bloqueos de registro de pyRevit y su archivo `<nombre>.lock` de escritura.
+  - **Save as…** sigue creando, solo si lo pides, una copia en formato estándar.
 
 ## 8. Red, ACC / Desktop Connector y colaboración
 
@@ -144,7 +179,7 @@ El panel **Selection** sigue mostrando el uso de la nota seleccionada, las vista
   - Si la sincronización cambia el archivo mientras guardas, se detecta y se combina.
   - Si `File.Replace` no está soportado, se copia encima, con la copia de seguridad ya hecha.
 - **Recursos de servidor** (tablas de keynotes servidas por un servicio externo de Autodesk, no por un archivo): la herramienta no las edita. Crea o abre un TXT local y vincúlalo.
-- **Solo lectura**: atributo de solo lectura, archivo bloqueado o sin permiso, bloqueo de pyRevit o archivo DeffrelDB.
+- **Solo lectura**: atributo de solo lectura, archivo bloqueado por otro programa o sin permiso, o archivo de pyRevit con una estructura no reconocida. Un archivo de pyRevit normal y su `.lock` de escritura ya no lo dejan en solo lectura (ver §0).
   - La edición se desactiva y se muestra el motivo. «Save as…» sigue disponible.
   - Si el documento es de solo lectura o la tabla de keynotes está tomada por otro usuario en un modelo compartido, no se recarga ni se vincula.
 - **Trabajo compartido**: la recarga cambia la tabla de keynotes del modelo local. Para que otros usuarios la vean, tú sincronizas con el central cuando quieras; la herramienta no lo hace. Los re-key se bloquean si hay elementos tomados por otros usuarios.
@@ -200,7 +235,8 @@ Anota el resultado en `MATRIZ.md`.
 5. Recarga con un archivo inválido (por ejemplo, una línea mal formada): avisos de Revit mostrados y modelo sin cambios.
 6. Archivo en una carpeta de red y en ACC con Desktop Connector: lectura, guardado, conflicto (editar a la vez en otro equipo) y archivo sin descargar.
 7. Modelo compartido: tabla tomada por otro usuario → solo lectura; sincronizar manualmente después.
-8. Archivo de pyRevit (DeffrelDB) con bloqueo activo y sin él: solo lectura, «Save as…» compatible y bloqueo intacto.
+8. pyRevit file (DeffrelDB): edit and save in place; reopen it in pyRevit's Keynote Manager and check that it reads it. Repeat with a keynote locked by another user in pyRevit (save refused, lock owner named), with pyRevit saving at the same time, and with a stale `.lock`.
+10. Open an unlinked TXT, add a group/subgroup/keynote, edit a text, Save: same path, no Save As dialog, changes visible in Notepad. Save again: no duplicates. Save & Reload → link this same file → tags and legends show the new text.
 9. Rendimiento con una biblioteca de 5 000 notas y un modelo con miles de etiquetas: apertura, filtro y uso.
 
 ## 10. Archivos de la herramienta

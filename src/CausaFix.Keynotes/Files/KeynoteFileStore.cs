@@ -24,7 +24,9 @@ namespace CausaFix.Keynotes.Files
         public bool IsCloud { get; set; }
         public bool IsNetwork { get; set; }
         public bool IsPlaceholder { get; set; }
+        /// <summary>pyRevit's write sidecar (&lt;name&gt;.lock) exists right now.</summary>
         public bool PyRevitLock { get; set; }
+        public DateTime PyRevitLockUtc { get; set; }
         public DateTime LastWriteUtc { get; set; }
     }
 
@@ -39,6 +41,16 @@ namespace CausaFix.Keynotes.Files
     }
 
     public enum SaveOutcome { Saved = 0, Conflict, Failed }
+
+    public sealed class SaveOptions
+    {
+        /// <summary>Hold pyRevit's write sidecar (&lt;name&gt;.lock) during the write, as pyRevit itself does.</summary>
+        public bool PyRevitSidecar { get; set; }
+        /// <summary>How long to wait for another writer's sidecar.</summary>
+        public int LockWaitMs { get; set; } = 10000;
+        /// <summary>Last check on the bytes on disk (already known to be the expected version): a refusal message or null.</summary>
+        public Func<byte[], string> BeforeWrite { get; set; }
+    }
 
     public sealed class SaveResult
     {
@@ -142,11 +154,16 @@ namespace CausaFix.Keynotes.Files
                     a.IsPlaceholder = true;
                     a.Notes.Add("The file is an online-only placeholder: reading it downloads it, and reading fails while offline.");
                 }
-                if (File.Exists(PyRevitLockPath(path)))
+                var sidecar = new FileInfo(PyRevitLockPath(path));
+                if (sidecar.Exists)
                 {
+                    // pyRevit holds this sidecar only while it writes the file. It does not make the file read-only:
+                    // a save waits for it, and a stale one (left by a crash) is reported and released only on request.
                     a.PyRevitLock = true;
-                    a.ReadOnlyReason = "pyRevit has an active lock (" + System.IO.Path.GetFileName(PyRevitLockPath(path)) + "): someone is editing it. The lock is not touched.";
-                    return a;
+                    a.PyRevitLockUtc = sidecar.LastWriteTimeUtc;
+                    a.Notes.Add(IsStaleSidecar(sidecar.LastWriteTimeUtc)
+                        ? "pyRevit's write lock " + sidecar.Name + " is " + (int)(DateTime.UtcNow - sidecar.LastWriteTimeUtc).TotalMinutes + " min old: probably left by a session that closed. Saving waits for it; release it from More if nobody is saving."
+                        : "pyRevit is writing the file right now (" + sidecar.Name + "): a save waits for it to finish.");
                 }
                 if ((attr & FileAttributes.ReadOnly) != 0) { a.ReadOnlyReason = "The file has the read-only attribute."; return a; }
                 if (testWrite)
@@ -205,7 +222,74 @@ namespace CausaFix.Keynotes.Files
         /// Writes <paramref name="bytes"/> over <paramref name="path"/> only if the file still has <paramref name="expectedHash"/>
         /// (empty = the file must not exist, i.e. Save As to a new path).
         /// </summary>
-        public SaveResult Save(string path, byte[] bytes, string expectedHash)
+        public SaveResult Save(string path, byte[] bytes, string expectedHash) => Save(path, bytes, expectedHash, null);
+
+        /// <summary>
+        /// Same as <see cref="Save(string, byte[], string)"/>, plus for pyRevit files: the write happens while holding pyRevit's
+        /// own write sidecar (&lt;name&gt;.lock, created exclusively after waiting for any other writer), and
+        /// <see cref="SaveOptions.BeforeWrite"/> checks the bytes on disk (record locks) under that sidecar.
+        /// </summary>
+        public SaveResult Save(string path, byte[] bytes, string expectedHash, SaveOptions options)
+        {
+            if (options == null || !options.PyRevitSidecar) return SaveCore(path, bytes, expectedHash, options);
+            string lockPath = PyRevitLockPath(path);
+            var sw = System.Diagnostics.Stopwatch.StartNew();
+            FileStream held = null;
+            while (held == null)
+            {
+                try { held = new FileStream(lockPath, FileMode.CreateNew, FileAccess.Write, FileShare.None); }
+                catch (IOException) when (File.Exists(lockPath))
+                {
+                    if (sw.ElapsedMilliseconds >= options.LockWaitMs)
+                    {
+                        DateTime t = File.GetLastWriteTimeUtc(lockPath);
+                        return new SaveResult
+                        {
+                            Outcome = SaveOutcome.Failed,
+                            Message = IsStaleSidecar(t)
+                                ? "pyRevit's write lock " + System.IO.Path.GetFileName(lockPath) + " has been there since " + t.ToLocalTime().ToString("g") + ": it was probably left by a pyRevit session that closed. Nothing was saved. If nobody is saving the file, release it with More › Release stale pyRevit lock and save again."
+                                : "pyRevit is writing the file (" + System.IO.Path.GetFileName(lockPath) + ") and did not finish within " + options.LockWaitMs / 1000 + " s. Nothing was saved; try again."
+                        };
+                    }
+                    System.Threading.Thread.Sleep(100);
+                }
+                catch (UnauthorizedAccessException) { return new SaveResult { Outcome = SaveOutcome.Failed, Message = "No permission to create pyRevit's write lock next to the file (" + lockPath + "). Nothing was saved." }; }
+                catch (IOException ex) { return new SaveResult { Outcome = SaveOutcome.Failed, Message = "pyRevit's write lock could not be created (" + ex.Message + "). Nothing was saved." }; }
+            }
+            try
+            {
+                held.Dispose();
+                return SaveCore(path, bytes, expectedHash, options);
+            }
+            finally
+            {
+                try { File.Delete(lockPath); }
+                catch (Exception ex) { _log("Keynotes: could not delete own pyRevit lock " + lockPath + ": " + ex.Message); }
+            }
+        }
+
+        public static bool IsStaleSidecar(DateTime lastWriteUtc) => DateTime.UtcNow - lastWriteUtc >= TimeSpan.FromMinutes(5);
+
+        /// <summary>
+        /// Releases pyRevit's write sidecar only if it is still the stale one the user saw (same time stamp, older than
+        /// 5 minutes). The sidecar is first claimed by an atomic rename, so a sidecar created by a live save in between is
+        /// never deleted: anything that is not the expected stale file is put back.
+        /// </summary>
+        public string ReleaseStaleSidecar(string path, DateTime expectedUtc)
+        {
+            string lockPath = PyRevitLockPath(path);
+            if (!File.Exists(lockPath)) return null;
+            DateTime now = File.GetLastWriteTimeUtc(lockPath);
+            if (now != expectedUtc || !IsStaleSidecar(now)) return "The lock changed or is in use now: it was not released.";
+            string claimed = lockPath + ".release-" + Guid.NewGuid().ToString("N").Substring(0, 8);
+            try { File.Move(lockPath, claimed); }
+            catch (Exception ex) { return File.Exists(lockPath) ? "The lock could not be released: " + ex.Message : null; }
+            if (File.GetLastWriteTimeUtc(claimed) == expectedUtc) { File.Delete(claimed); _log("Keynotes: released stale pyRevit lock " + lockPath); return null; }
+            try { File.Move(claimed, lockPath); } catch { File.Delete(claimed); }
+            return "The lock changed while releasing it: it was left in place.";
+        }
+
+        private SaveResult SaveCore(string path, byte[] bytes, string expectedHash, SaveOptions options)
         {
             var access = Probe(path, testWrite: File.Exists(path));
             bool exists = access.Exists;
@@ -218,6 +302,8 @@ namespace CausaFix.Keynotes.Files
                 string nowHash = KeynoteFormat.Sha256(now);
                 if (!string.Equals(nowHash, expectedHash ?? "", StringComparison.OrdinalIgnoreCase))
                     return new SaveResult { Outcome = SaveOutcome.Conflict, Message = "The file changed since it was read (another user, pyRevit or sync).", Theirs = new FileSnapshot { Path = path, Bytes = now, Document = KeynoteFormat.Read(now), Access = access } };
+                string refusal = options?.BeforeWrite?.Invoke(now);
+                if (!string.IsNullOrEmpty(refusal)) return new SaveResult { Outcome = SaveOutcome.Failed, Message = refusal };
             }
             else if (!string.IsNullOrEmpty(expectedHash))
                 return new SaveResult { Outcome = SaveOutcome.Conflict, Message = "The file is no longer at its path (moved or deleted).", Theirs = null };
@@ -289,12 +375,12 @@ namespace CausaFix.Keynotes.Files
         }
 
         /// <summary>Puts <paramref name="original"/> back only if the file still has exactly the bytes this tool wrote.</summary>
-        public SaveResult RestoreIfUnchanged(string path, string writtenHash, byte[] original)
+        public SaveResult RestoreIfUnchanged(string path, string writtenHash, byte[] original, SaveOptions options = null)
         {
             string now = CurrentHash(path);
             if (!string.Equals(now, writtenHash, StringComparison.OrdinalIgnoreCase))
                 return new SaveResult { Outcome = SaveOutcome.Conflict, Message = "The file changed after it was saved: it is not restored (that would lose someone else's changes)." };
-            return Save(path, original, writtenHash);
+            return Save(path, original, writtenHash, options);
         }
 
         // ---------- drafts ----------

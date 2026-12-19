@@ -57,9 +57,9 @@
         <StackPanel Grid.Row="1" Margin="12,8,12,2">
             <WrapPanel>
                 <Button Style="{StaticResource Tool}" Content="New file…" Command="{Binding NewFileCommand}" ToolTip="Creates an empty library (UTF-16 LE) and offers to link it to the model" />
-                <Button Style="{StaticResource Tool}" Content="Open…" Command="{Binding OpenFileCommand}" ToolTip="Opens another keynote file (TXT)" />
+                <Button Style="{StaticResource Tool}" Content="Open…" Command="{Binding OpenFileCommand}" ToolTip="Opens an existing keynote TXT (Revit or pyRevit format) as the library to edit. Save writes back to that same file." />
                 <Button Style="{StaticResource Tool}" Content="Link to model" Command="{Binding LinkCommand}" ToolTip="Makes Revit use this file as its keynote table (LoadFrom)" />
-                <Button Style="{StaticResource Tool}" Content="Save" Command="{Binding SaveCommand}" ToolTip="Writes the file safely (backup, check for external changes). Revit is not reloaded." />
+                <Button Style="{StaticResource Tool}" Content="Save" Command="{Binding SaveCommand}" ToolTip="Writes the changes to the open file at its same path (backup, check for external changes). Revit is not reloaded." />
                 <Button Style="{StaticResource Primary}" Margin="0,0,4,4" Content="Save &amp; Reload (Ctrl+S)" Command="{Binding SaveReloadCommand}" ToolTip="Saves the file and reloads the table in Revit, verifying what was loaded. One Undo step in the model." />
                 <Button Style="{StaticResource Tool}" Content="Save as…" Command="{Binding SaveAsCommand}" />
                 <Button Style="{StaticResource Tool}" Content="Import…" Command="{Binding ImportCommand}" ToolTip="Imports a Revit or pyRevit TXT with a review of new / identical / conflicting keynotes" />
@@ -119,6 +119,8 @@
                             <MenuItem Header="Collapse all" Command="{Binding CollapseAllCommand}" />
                             <Separator />
                             <MenuItem Header="Discard all changes…" Command="{Binding DiscardCommand}" />
+                            <MenuItem Header="Release stale pyRevit lock…" Command="{Binding ReleaseLockCommand}"
+                                      ToolTip="Only for pyRevit files: releases the write lock file left by a pyRevit session that closed (older than 5 minutes)" />
                         </ContextMenu>
                     </Button.ContextMenu>
                 </Button>

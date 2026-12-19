@@ -69,6 +69,8 @@ namespace CausaFix.Keynotes.ViewModels
         private List<string> _preamble = new List<string>();
         private List<UnparsedLine> _unparsed = new List<UnparsedLine>();
         private bool _crlf = true, _deffrel;
+        /// <summary>Structure of the open pyRevit file (null for a standard TXT): the file is written back in its own format.</summary>
+        private PyRevitKeynoteFile _pyrevit;
         private FileAccessInfo _access = new FileAccessInfo();
         private KeynoteTableInfo _table;
         private UsageReport _usage;
@@ -97,6 +99,7 @@ namespace CausaFix.Keynotes.ViewModels
             SaveCommand = new AsyncCommand(() => SaveAsync(false), () => !IsBusy && HasFile && CanEdit, err);
             SaveReloadCommand = new AsyncCommand(() => SaveAsync(true), () => !IsBusy && HasFile && (CanEdit || IsLinked), err);
             SaveAsCommand = new AsyncCommand(SaveAsAsync, () => !IsBusy && HasFile, err);
+            ReleaseLockCommand = new RelayCommand(ReleaseStaleLock, () => !IsBusy && HasFile && _access.PyRevitLock);
             RefreshCommand = new AsyncCommand(RefreshAsync, idle, err);
             OpenFolderCommand = new RelayCommand(() => _dlg.ShowInFolder(_path), () => HasFile);
             ImportCommand = new AsyncCommand(ImportAsync, editable, err);
@@ -136,6 +139,8 @@ namespace CausaFix.Keynotes.ViewModels
         public AsyncCommand SaveCommand { get; }
         public AsyncCommand SaveReloadCommand { get; }
         public AsyncCommand SaveAsCommand { get; }
+        /// <summary>Releases pyRevit's write sidecar only when it is stale (left by a session that closed).</summary>
+        public RelayCommand ReleaseLockCommand { get; }
         public AsyncCommand RefreshCommand { get; }
         public RelayCommand OpenFolderCommand { get; }
         public AsyncCommand ImportCommand { get; }
@@ -180,10 +185,17 @@ namespace CausaFix.Keynotes.ViewModels
         public bool IsDirty => _draft.IsDirty;
         public int ChangeCount => _draft.Changes().Count;
         public string DirtyText => IsDirty ? ChangeCount + " unsaved change(s)" : HasFile ? "No pending changes" : "";
-        /// <summary>Editing allowed: a writable, standard (non-DeffrelDB) file.</summary>
-        public bool CanEdit => HasFile && _access.CanWrite && !_deffrel;
+        /// <summary>
+        /// Editing allowed: the open file is writable (permissions, attributes, not locked by another program) and its
+        /// format can be written back in place (standard Revit TXT, or a pyRevit file with its keynote tables).
+        /// </summary>
+        public bool CanEdit => HasFile && _access.CanWrite && PyRevitWritable;
+        private bool PyRevitWritable => !_deffrel || (_pyrevit != null && _pyrevit.Unsupported.Length == 0);
         public bool IsReadOnly => HasFile && !CanEdit;
-        public string ReadOnlyReason => !HasFile ? "" : _deffrel ? "File managed by pyRevit (DeffrelDB): read-only. Use \"Save as…\" to create a copy in Revit's standard format (the original is not touched)." : _access.CanWrite ? "" : "Read-only: " + _access.ReadOnlyReason;
+        public string ReadOnlyReason => !HasFile ? "" : !_access.CanWrite ? "Read-only: " + _access.ReadOnlyReason
+            : !PyRevitWritable ? "This pyRevit file cannot be written here: " + (_pyrevit?.Unsupported ?? "its structure was not recognised") + " The original is not changed." : "";
+        /// <summary>The open file is a pyRevit (DeffrelDB) keynote file, edited in place in its own format.</summary>
+        public bool IsPyRevitFile => HasFile && _deffrel;
         public string AccessNotes => string.Join(" ", _access.Notes);
         public string FileStatus { get => _fileStatus; private set => Set(ref _fileStatus, value); }
         public string RevitStatus { get => _revitStatus; private set => Set(ref _revitStatus, value); }
@@ -302,6 +314,7 @@ namespace CausaFix.Keynotes.ViewModels
             _unparsed = snap.Document.Unparsed.ToList();
             _crlf = snap.Document.HadCrLf;
             _deffrel = snap.Document.IsDeffrelDb;
+            _pyrevit = snap.Document.PyRevit;
             _access = snap.Access;
             _draft = new KeynoteDraft(snap.Document.Library);
             _draft.Changed += OnDraftChanged;
@@ -311,7 +324,7 @@ namespace CausaFix.Keynotes.ViewModels
             var issues = snap.Document.Issues;
             FileStatus = "File: " + Path.GetFileName(_path) + " · " + snap.Document.Library.Records.Count + " records · " + KeynoteFormat.Describe(_encoding)
                 + (issues.Count > 0 ? " · " + issues.Count + " issue(s) in the file" : " · valid")
-                + (_deffrel ? " · pyRevit format (DeffrelDB)" : "");
+                + (_deffrel ? " · pyRevit format (DeffrelDB), saved in place in the same format" + (_pyrevit != null && _pyrevit.Locks.Count > 0 ? " · " + _pyrevit.Locks.Count + " pyRevit lock(s)" : "") : "");
             IssuesText = string.Join("\n", issues.Take(50).Select(i => i.ToString())) + (issues.Count > 50 ? "\n… and " + (issues.Count - 50) + " more." : "");
             NotifyFile();
         }
@@ -342,9 +355,12 @@ namespace CausaFix.Keynotes.ViewModels
             if (HasFile) _store.DeleteDraft(_path);
             OpenPath(p);
             UpdateRevitStatus();
-            if (!IsLinked && HasFile && !_deffrel && _table != null && !_table.DocumentReadOnly
-                && _dlg.Confirm("Link to model", "Link '" + Path.GetFileName(p) + "' as the model's keynote file?\n\nRevit will load this file instead of " + (string.IsNullOrEmpty(_table.Path) ? "none" : "'" + _table.Path + "'") + "."))
-                await LinkAsync();
+            // The opened file is the active library: it is edited and saved at this path. Linking it to the model is a
+            // separate, explicit action ("Link to model", or offered by Save & Reload); it is never needed to edit.
+            if (HasFile)
+                Status = (CanEdit ? "Editing " + _path + ". Save writes to this same file." : "Opened read-only: " + ReadOnlyReason)
+                       + (IsLinked ? "" : " It is not the model's keynote file; use \"Link to model\" to make Revit load it.");
+            await Task.CompletedTask;
         }
 
         private async Task NewFileAsync()
@@ -838,7 +854,39 @@ namespace CausaFix.Keynotes.ViewModels
         // ------------------------------------------------------------------ save & reload
 
         private byte[] Compose(KeynoteLibrary lib, bool keepUnparsed, out KeynoteEncoding used)
-            => KeynoteFormat.Encode(KeynoteFormat.Compose(lib, _preamble, keepUnparsed ? _unparsed : null, _crlf), _encoding, out used);
+        {
+            if (_deffrel && _pyrevit != null)
+            {
+                string text = _pyrevit.Compose(lib, out var blocked);
+                if (blocked.Count > 0) throw new PyRevitLockedException(blocked);
+                return KeynoteFormat.Encode(text, _encoding, out used);
+            }
+            return KeynoteFormat.Encode(KeynoteFormat.Compose(lib, _preamble, keepUnparsed ? _unparsed : null, _crlf), _encoding, out used);
+        }
+
+        private SaveOptions SaveOptionsFor() => _deffrel ? new SaveOptions { PyRevitSidecar = true } : null;
+
+        private sealed class PyRevitLockedException : Exception
+        {
+            public PyRevitLockedException(List<string> lines) : base("pyRevit has locked keynotes you changed.") { Lines = lines; }
+            public List<string> Lines { get; }
+        }
+
+        private void ReleaseStaleLock()
+        {
+            var a = _store.Probe(_path);
+            if (!a.PyRevitLock) { _access = a; NotifyFile(); Status = "There is no pyRevit write lock now."; return; }
+            if (!KeynoteFileStore.IsStaleSidecar(a.PyRevitLockUtc))
+            {
+                _dlg.Info("pyRevit lock", "pyRevit is writing the file right now (the lock is " + (int)(DateTime.UtcNow - a.PyRevitLockUtc).TotalSeconds + " s old). It is not released; try saving again in a moment.");
+                return;
+            }
+            if (!_dlg.Confirm("Release stale pyRevit lock", "pyRevit's write lock '" + Path.GetFileName(KeynoteFileStore.PyRevitLockPath(_path)) + "' has existed since " + a.PyRevitLockUtc.ToLocalTime().ToString("g") + ".\n\nRelease it only if nobody is saving this file with pyRevit. Record locks inside the file (keynotes being edited in pyRevit) are not affected.")) return;
+            string err = _store.ReleaseStaleSidecar(_path, a.PyRevitLockUtc);
+            _access = _store.Probe(_path);
+            NotifyFile();
+            if (err != null) _dlg.Error("Release stale pyRevit lock", err); else Status = "Stale pyRevit lock released.";
+        }
 
         /// <summary>
         /// Save (and optionally reload Revit): validate → review risky changes → check model references for re-keys →
@@ -870,9 +918,12 @@ namespace CausaFix.Keynotes.ViewModels
                 return false;
             }
             if (renames.Count > 0) reload = true;
+            bool linkAfterSave = false;
             if (reload && !IsLinked)
             {
-                if (!_dlg.Confirm("Save & Reload", "The open file is not the model's file. Save without reloading Revit?")) return false;
+                bool canLink = _table != null && !_table.DocumentReadOnly && renames.Count == 0;
+                if (canLink && _dlg.Confirm("Save & Reload", "'" + _path + "' is not the model's keynote file" + (string.IsNullOrEmpty(_table.Path) ? "" : " (the model uses '" + _table.Path + "')") + ".\n\nSave it and link this same file to the model, so Revit loads it?\n\nNo = save the file only; you can keep editing it and link it later."))
+                    linkAfterSave = true;
                 reload = false;
             }
 
@@ -906,8 +957,16 @@ namespace CausaFix.Keynotes.ViewModels
                 for (int attempt = 0; attempt < 3; attempt++)
                 {
                     var lib = _draft.Current.Clone();
-                    byte[] bytes = Compose(lib, keepUnparsed, out var used);
-                    var res = _store.Save(_path, bytes, _baseHash);
+                    byte[] bytes;
+                    KeynoteEncoding used;
+                    try { bytes = Compose(lib, keepUnparsed, out used); }
+                    catch (PyRevitLockedException lk)
+                    {
+                        _dlg.Review("Locked in pyRevit", "Nothing was saved. These keynotes are being edited in pyRevit; ask the user to finish there or revert your change to them:", lk.Lines, "OK");
+                        FileStatus = "File: not saved — keynotes locked in pyRevit.";
+                        return;
+                    }
+                    var res = _store.Save(_path, bytes, _baseHash, SaveOptionsFor());
                     if (res.Outcome == SaveOutcome.Failed) { _dlg.Error("Save", res.Message + "\n\nYour changes are still in the draft (also saved locally)."); FileStatus = "File: not saved — " + res.Message; return; }
                     if (res.Outcome == SaveOutcome.Conflict)
                     {
@@ -938,7 +997,22 @@ namespace CausaFix.Keynotes.ViewModels
                         _table = await SafeReadTable();
                         await ReadUsageAsync();
                     }
-                    else Status = "Saved. Revit keeps using the previous version until \"Save & Reload\".";
+                    else if (linkAfterSave)
+                    {
+                        BusyText = "Linking the file to the model";
+                        ReloadResult lr;
+                        try { lr = await _gw.LinkFile(_path, new List<KeyRename>()); }
+                        catch (Exception ex) { lr = new ReloadResult { Succeeded = false, Status = "Error", Path = _path }; lr.Messages.Add(ex.Message); }
+                        if (lr.Succeeded) AfterReload(lr, lib, null);
+                        else
+                        {
+                            Status = "The file was saved at " + _path + ", but Revit could not link it (" + lr.Status + "). The model still uses its previous keynote file.";
+                            _dlg.Review("Link failed", Status, lr.Messages, "OK");
+                        }
+                        _table = await SafeReadTable();
+                        await ReadUsageAsync();
+                    }
+                    else Status = "Saved to " + _path + "." + (IsLinked ? " Revit keeps using the previous version until \"Save & Reload\"." : " This file is not linked to the model.");
                     UpdateRevitStatus();
                     NotifyFile();
                     ok = true;
@@ -994,11 +1068,12 @@ namespace CausaFix.Keynotes.ViewModels
             var lines = rr.Messages.ToList();
             if (_dlg.Review("Reload failed", msg + "\n\nThe file WAS saved with your changes. Restore the previous file? (only if nobody changed it since it was saved; your changes will be pending in the draft again)", lines, "Restore previous file"))
             {
-                var r = _store.RestoreIfUnchanged(_path, restore.WrittenHash, restore.Previous);
+                var r = _store.RestoreIfUnchanged(_path, restore.WrittenHash, restore.Previous, SaveOptionsFor());
                 if (r.Outcome == SaveOutcome.Saved)
                 {
                     var prev = KeynoteFormat.Read(restore.Previous);
                     _baseHash = r.WrittenHash;
+                    _pyrevit = prev.PyRevit;
                     _draft.ResetTo(prev.Library);
                     _draft.Replace(restore.Draft, restore.Renames);
                     _store.SaveDraft(_path, _draft, _baseHash);
@@ -1023,6 +1098,8 @@ namespace CausaFix.Keynotes.ViewModels
             _preamble = theirs.Document.Preamble.ToList();
             _unparsed = theirs.Document.Unparsed.ToList();
             _encoding = theirs.Document.Encoding;
+            _deffrel = theirs.Document.IsDeffrelDb;
+            _pyrevit = theirs.Document.PyRevit;
             return true;
         }
 
@@ -1040,10 +1117,11 @@ namespace CausaFix.Keynotes.ViewModels
                 if (!_dlg.Confirm("Save as", "'" + p + "' already exists. Replace it? (a backup is kept)")) return;
                 expected = _store.CurrentHash(p);
             }
+            // Save As is always explicit. From a pyRevit file it writes a standard Revit TXT copy (the pyRevit file is not changed).
             bool fromDeffrel = _deffrel;
-            if (fromDeffrel) { _preamble.Clear(); _unparsed.Clear(); _encoding = KeynoteEncoding.Utf16LeBom; }
             var lib = _draft.Current.Clone();
-            var res = _store.Save(p, Compose(lib, true, out var used), expected);
+            byte[] copy = fromDeffrel ? KeynoteFormat.Encode(KeynoteFormat.Compose(lib), KeynoteEncoding.Utf16LeBom, out _) : Compose(lib, true, out _);
+            var res = _store.Save(p, copy, expected);
             if (res.Outcome != SaveOutcome.Saved) { _dlg.Error("Save as", res.Message); return; }
             if (HasFile) _store.DeleteDraft(_path);
             OpenPath(p);
@@ -1131,7 +1209,8 @@ namespace CausaFix.Keynotes.ViewModels
 
         private void NotifyFile()
         {
-            foreach (var n in new[] { nameof(FilePath), nameof(HasFile), nameof(EncodingText), nameof(IsLinked), nameof(CanEdit), nameof(IsReadOnly), nameof(ReadOnlyReason), nameof(AccessNotes), nameof(IsDirty), nameof(ChangeCount), nameof(DirtyText), nameof(Table), nameof(Summary) })
+            ReleaseLockCommand?.Refresh();
+            foreach (var n in new[] { nameof(FilePath), nameof(HasFile), nameof(EncodingText), nameof(IsLinked), nameof(CanEdit), nameof(IsReadOnly), nameof(ReadOnlyReason), nameof(IsPyRevitFile), nameof(AccessNotes), nameof(IsDirty), nameof(ChangeCount), nameof(DirtyText), nameof(Table), nameof(Summary) })
                 OnPropertyChanged(n);
             RefreshCommands();
         }
