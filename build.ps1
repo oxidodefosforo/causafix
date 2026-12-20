@@ -72,6 +72,9 @@ Copy-Item (Join-Path $root 'docs\PROJECT_CLEANUP.md') $dist -Force
 Copy-Item (Join-Path $root 'docs\KEYNOTE_MANAGER.md') $dist -Force
 Copy-Item (Join-Path $root 'docs\VIEW_RANGE_VISUALIZER.md') $dist -Force
 Copy-Item (Join-Path $root 'docs\CONDUIT_MODELING.md') $dist -Force
+Copy-Item (Join-Path $root 'docs\WORKFLOWS.md') $dist -Force
+New-Item -ItemType Directory -Force -Path (Join-Path $dist 'samples') | Out-Null
+Copy-Item (Join-Path $root 'docs\samples\*') (Join-Path $dist 'samples') -Force
 Copy-Item (Join-Path $root 'LICENSE.txt') $dist -Force -ErrorAction SilentlyContinue
 $commit = if ($env:GITHUB_SHA) { $env:GITHUB_SHA } else { (& git -C $root rev-parse HEAD 2>$null) }
 Set-Content -Path (Join-Path $dist 'BUILD.txt') -Encoding UTF8 -Value @(

@@ -1,4 +1,4 @@
-# Matriz de funciones – CausaFixIt 0.6.0 (Excel Link + Project Setup + Project Cleanup + Keynote Manager + View Range Visualizer + Conduit Modeling)
+# Matriz de funciones – CausaFixIt 0.7.0 (Excel Link + Project Setup + Project Cleanup + Keynote Manager + View Range Visualizer + Conduit Modeling + Room & Zone Data)
 
 Estado: **Implementado** · **Restringido** (implementado con un límite deliberado) · **Pendiente** (no incluido en 0.1.0).
 
@@ -223,3 +223,46 @@ C = cubierto por pruebas automáticas (núcleo, Revit simulado, archivos reales)
 | Native conduits + elbows, one transaction, all-or-nothing or valid-only, verification of connections, revise/remove last attempt | Implemented | C (CI), R pending |
 | WPF window: profile with clickable markers, pair table, 3D preview (orbit/pan/zoom/standard views), settings | Implemented | WPF check in CI |
 | Types without fittings, concentric bends, whole-model clash avoidance | Restricted (see docs/CONDUIT_MODELING.md §5) | R pending |
+
+## Connect Conduits (0.7.0)
+
+| Function | Status | Verification |
+|---|---|---|
+| Compact panel: Pick Start → Pick End → route → Connect; Use selection, swap, flip | Implemented | T (fake gateway), WPF check in CI, R pending |
+| Routes Auto / Straight / 90° Elbow / Offset / Rolling Offset / Kick 90 / 3-pt / 4-pt saddle; planar check for Offset and 90° Elbow; Auto explains its choice | Implemented | T |
+| Route preview in the Revit view (DirectContext3D tube + centreline), cleared on Close | Implemented | C, R pending |
+| Re-read and re-plan when a picked conduit changes | Implemented | T (fake), R pending |
+| Batch tool behind "Batch Connect (Advanced)" | Implemented | C |
+
+## Project Setup — From Excel / From Profile (0.7.0)
+
+| Function | Status | Verification |
+|---|---|---|
+| Ribbon PulldownButton with exactly "From Excel..." and "From Profile...", same window and executor | Implemented | C, R pending |
+| Excel template / Export Project Lists: core + optional columns, Defaults sheet, hidden Lists sheet with dropdowns, text SheetNumber (leading zeros) | Implemented | T, openpyxl check of the samples |
+| Read: header-name columns, missing core columns rejected, numeric SheetNumber warning | Implemented | T |
+| Plan: Create / Update / Reuse / Skip / Error, view by stored row key then name, sheet by number, duplicate/reuse/create modes | Implemented | T |
+| Missing/ambiguous resources listed and remapped (saved with the profile) | Implemented | T, WPF check |
+| Sheet conflicts (names, title blocks), view on another sheet, template-controlled scope box, schedules on several sheets | Implemented | T |
+| Automatic layout grid in the title block usable area; explicit mm coordinates | Implemented | T; R pending (title block origin) |
+| Revit execution: one Undo, one transaction per row (failed rows rolled back alone), Extensible Storage row keys, ScheduleSheetInstance, overlap/overflow report | Implemented | C (stubs + CI), R pending |
+| ProjectSetup profiles (versioned JSON, kind check): New/Load/Save/Save As/Duplicate/Rename/Delete/Import/Export | Implemented | T |
+| Legacy rule-based profiles through "Open Rule Builder..." | Implemented (unchanged) | C, R pending |
+
+## Room & Zone Data (0.7.0)
+
+| Function | Status | Verification |
+|---|---|---|
+| Mapping table: Room/Space parameter, Number, Name, Level, MEP Zone, source model → categories → destination; Fill empty only / Overwrite | Implemented | T |
+| Statuses: Write, Clear, Fallback, Unchanged, Kept, No room/space, Ambiguous (per value), No source value, Missing parameter, Locked | Implemented | T |
+| Unmatched policy Keep / Clear / Fallback | Implemented | T |
+| Ambiguity resolved per element from the preview | Implemented | T, WPF check |
+| Host + selected links, every link instance with its own total transform; phase by name in links | Implemented | C, R pending |
+| Detection: instance room/space, vertical offset down/up, horizontal tolerance ring, same level only | Implemented | C, R pending |
+| Scope: selection / active view / project; Select / Show in Revit | Implemented | C, R pending |
+| Apply in one Undo; values changed since the preview skipped; worksharing ownership reported | Implemented | T (planner), C, R pending |
+| Create shared parameter (text, GUID, own file when none is set, binding extended, name clash reported) | Implemented | C, R pending |
+| Native tags (IndependentTag) per category, leader/orientation/offset, no duplicates, empty-text report, load .rfa | Implemented | T (request), C, R pending |
+| Native schedules: single or multi-category, fields, Count, group/sort, itemize, totals, create or update | Implemented | T (request), C, R pending |
+| RoomZoneData profiles (versioned JSON, kind check) | Implemented | T |
+| Automatic updater (dynamic sync) | Not included (manual Preview → Apply) | — |

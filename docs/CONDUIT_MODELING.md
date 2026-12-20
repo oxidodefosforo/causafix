@@ -2,19 +2,29 @@
 
 Sixth CausaFixIt tool, in its own ribbon panel **CausaFixIt › Conduit Modeling**:
 
-| Button | Opens the window with |
+| Button | Opens |
 |---|---|
-| **Batch Connect** (large) | the Offset mode; any mode can be chosen in the window |
-| **Offset** | Offset / rolling offset |
-| **Kick 90** | Kick 90 |
-| **3-Point Saddle** | 3-point saddle |
-| **4-Point Saddle** | 4-point saddle |
+| **Connect Conduits** (large) | the compact panel for one pair: Pick Start → Pick End → choose a route → Connect (§0) |
+| **Batch Connect (Advanced)** | the batch window for racks and duct banks (§1–§4) |
 
-All buttons use the same window, the same pairing engine, the same geometry planner and the same Revit execution code.
+Both use the same geometry planner and the same Revit execution code; the batch window adds the pairing engine, the same geometry planner and the same Revit execution code.
 
 The behaviour of Nodal's *Conduit Loom* (as shown on its public page and walkthrough videos) was used as a functional reference only. No Nodal code, binary, asset or licence is used or needed.
 
-## 1. Workflow
+## 0. Connect Conduits (everyday, one pair)
+
+1. **Pick Start**: click a conduit near the open end you want to connect (plans, sections, elevations, orthographic 3D). The open end nearest the click, compared in the view plane, is used. **Use selection** takes one or two selected conduits.
+2. **Pick End**: the conduit end to reach. **Swap** exchanges start and end; **Flip** uses the other open end of a conduit.
+3. **Choose the route**. Each choice shows a small diagram:
+   - **Auto** picks the simplest valid route and says why (straight when collinear, 90° elbow when the runs cross at a right angle in one plane, offset / rolling offset when parallel, kick 90 when the runs are perpendicular and out of plane).
+   - **Straight**, **90° Elbow**, **Offset**, **Rolling Offset**, **Kick 90**, **3-Point Saddle**, **4-Point Saddle**.
+   - Offset only works when the shift is in one plane; otherwise the message asks for Rolling Offset. 90° Elbow needs both runs in one plane.
+4. The planned route is drawn **in the Revit view** (DirectContext3D: a tube and its centreline; nothing is created). Angle, bend radius factor, minimum straight and saddle settings update it as you type.
+5. **Connect** creates native conduits and elbows in **one Undo step**. **Clear** forgets the picks; **Close** removes the preview.
+
+If either conduit is modified or deleted while the panel is open, the ends are read again and the route is planned again.
+
+## 1. Workflow (Batch Connect)
 
 1. **Select the source conduits.** Use **Pick…** to select in Revit and finish with *Finish*, or **Use selection** for conduits that are already selected.
    - Picking works in plans, sections, elevations and orthographic 3D views.

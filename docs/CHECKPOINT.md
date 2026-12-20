@@ -1,5 +1,25 @@
 # Checkpoint – estado para continuar
 
+## 0.7.0 (2026-12-20)
+
+New and reworked tools (details: `docs/WORKFLOWS.md`, `docs/MATRIZ.md`):
+
+| Tool | Ribbon | Projects |
+|---|---|---|
+| Room & Zone Data | Data → Room & Zone Data | `CausaFix.RoomZone`, `CausaFix.Revit/RoomZone`, `CausaFix.Addin/Modules/RoomZone` |
+| Connect Conduits | Conduit Modeling → Connect Conduits (+ Batch Connect (Advanced)) | `CausaFix.Conduits/Routing/SimpleRoute.cs`, `ViewModels/ConnectConduitsViewModel.cs`, `CausaFix.Revit/Conduits/ConduitPreviewServer.cs` |
+| Project Setup table | Documentation → Project Setup ▾ From Excel... / From Profile... | `CausaFix.ProjectSetup/Table`, `CausaFix.Revit/ProjectSetup/TableSetupService.cs`, `CausaFix.Addin/Modules/ProjectSetup/TableSetup*` |
+
+- Shared profile store: `CausaFix.Core/Profiles/ToolProfiles.cs` (kinds `ProjectSetup` and `RoomZoneData`).
+- Ribbon: `CommandSpec.Items` creates a PulldownButton.
+- Validation:
+  - Core tests on .NET 8 and Mono (net48).
+  - Revit adapters compiled against the stub API for 2024 and 2026.
+  - WPF checks for both new windows run in CI.
+  - **Nothing was run in Revit.**
+
+---
+
 Fecha: 2026-11-03 · Versión 0.3.0 · Repositorio https://github.com/oxidodefosforo/causafix (rama `main`)
 
 ## Módulos
