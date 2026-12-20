@@ -123,6 +123,35 @@ namespace CausaFix.Conduits.Execution
         void Watch(IEnumerable<long> ids);
     }
 
+    /// <summary>One picked conduit and the open end nearest to the click.</summary>
+    public sealed class PickedEnd
+    {
+        public bool Cancelled { get; set; }
+        public ConduitCandidate Conduit { get; set; }
+        public ConduitEnd End { get; set; }
+        public string Message { get; set; } = string.Empty;
+    }
+
+    /// <summary>Planned route drawn temporarily in the Revit views of the document (no model element).</summary>
+    public sealed class RoutePreview
+    {
+        public List<Vec3> Centerline { get; } = new List<Vec3>();
+        public double Radius { get; set; }
+        /// <summary>Drawn in the "blocked" colour (the plan is not valid).</summary>
+        public bool Blocked { get; set; }
+    }
+
+    /// <summary>The Connect Conduits panel's extra needs: single picks at the click point and a preview in the Revit view.</summary>
+    public interface IConnectGateway : IConduitGateway
+    {
+        /// <summary>Asks the user to click a conduit; the open end nearest the click is chosen.</summary>
+        Task<PickedEnd> PickOne(string prompt);
+        /// <summary>The conduits selected in Revit now, when they are usable (one or two with open ends).</summary>
+        Task<List<PickedEnd>> FromSelection();
+        /// <summary>Shows (or with null clears) the planned route in the document's views.</summary>
+        Task SetPreview(RoutePreview preview);
+    }
+
     public sealed class ModelChangedEventArgs : EventArgs
     {
         public List<long> Changed { get; } = new List<long>();

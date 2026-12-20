@@ -619,3 +619,141 @@ namespace CausaFix.Core.Tests
         }
     }
 }
+
+namespace CausaFix.Core.Tests
+{
+    using System;
+    using System.Collections.Generic;
+    using System.Linq;
+    using System.Threading.Tasks;
+    using CausaFix.Conduits.Execution;
+    using CausaFix.Conduits.Geometry;
+    using CausaFix.Conduits.Model;
+    using CausaFix.Conduits.Routing;
+    using CausaFix.Conduits.ViewModels;
+
+    public sealed class FakeConnectGateway : IConnectGateway
+    {
+        public FakeConduitGateway Inner = new FakeConduitGateway();
+        public Queue<PickedEnd> Picks = new Queue<PickedEnd>();
+        public List<PickedEnd> Selection = new List<PickedEnd>();
+        public List<RoutePreview> Previews = new List<RoutePreview>();
+        public event EventHandler<ModelChangedEventArgs> ModelChanged { add => Inner.ModelChanged += value; remove => Inner.ModelChanged -= value; }
+        public Task<ConduitContext> GetContext() { var c = Inner.GetContext().Result; c.PreselectedConduits = Selection.Count; return Task.FromResult(c); }
+        public Task<PickResult> Pick(bool s, bool u) => Inner.Pick(s, u);
+        public Task<PickResult> Reread(IList<long> ids) => Inner.Reread(ids);
+        public Task Highlight(IList<long> ids) => Inner.Highlight(ids);
+        public Task<ApplyResult> Apply(ApplyRequest r) => Inner.Apply(r);
+        public Task<ApplyResult> Revert(ApplyRecord r) => Inner.Revert(r);
+        public void Watch(IEnumerable<long> ids) => Inner.Watch(ids);
+        public Task<PickedEnd> PickOne(string prompt) => Task.FromResult(Picks.Count > 0 ? Picks.Dequeue() : new PickedEnd { Cancelled = true });
+        public Task<List<PickedEnd>> FromSelection() => Task.FromResult(Selection);
+        public Task SetPreview(RoutePreview p) { Previews.Add(p); return Task.CompletedTask; }
+
+        public static PickedEnd P(ConduitEnd e) { var c = new ConduitCandidate { ElementId = e.ElementId }; c.OpenEnds.Add(e); return new PickedEnd { Conduit = c, End = e }; }
+    }
+
+    public static class ConnectConduitsTests
+    {
+        private static void Run(Task t) => t.GetAwaiter().GetResult();
+
+        [Test]
+        public static void AutoChoosesTheRouteFromTheEnds()
+        {
+            var s = Racks.End(Vec3.Zero, Vec3.UnitX);
+            Assert.Equal(SimpleRouteKind.Straight, SimpleRoute.Auto(s, Racks.End(new Vec3(5, 0, 0), -Vec3.UnitX), out _));
+            Assert.Equal(SimpleRouteKind.Offset, SimpleRoute.Auto(s, Racks.End(new Vec3(8, 0, 1.5), -Vec3.UnitX), out _), "vertical offset");
+            Assert.Equal(SimpleRouteKind.Offset, SimpleRoute.Auto(s, Racks.End(new Vec3(8, 1.5, 0), -Vec3.UnitX), out _), "horizontal offset");
+            Assert.Equal(SimpleRouteKind.RollingOffset, SimpleRoute.Auto(s, Racks.End(new Vec3(8, 1, 1), -Vec3.UnitX), out _));
+            Assert.Equal(SimpleRouteKind.Elbow90, SimpleRoute.Auto(s, Racks.End(new Vec3(6, 0, -4), Vec3.UnitZ), out _), "runs that meet");
+            Assert.Equal(SimpleRouteKind.Kick90, SimpleRoute.Auto(s, Racks.End(new Vec3(6, 1.5, -4), Vec3.UnitZ), out _), "runs that miss each other");
+            Assert.True(SimpleRoute.Auto(s, Racks.End(new Vec3(6, 3, 0), Racks.RotZ(-Vec3.UnitX, 45)), out string why) == null && why.Contains("45"), "45° runs: no implemented pattern");
+            Assert.True(SimpleRoute.Auto(s, Racks.End(new Vec3(-5, 0, 0), Vec3.UnitX), out _) == null, "pointing away");
+        }
+
+        [Test]
+        public static void EachRoutePlansItsOwnGeometryOrExplainsWhyNot()
+        {
+            var s = Racks.End(Vec3.Zero, Vec3.UnitX);
+            var st = new RouteSettings { AngleDeg = 45, BendRadiusFactor = 4 };
+            var straight = SimpleRoute.Plan(s, Racks.End(new Vec3(5, 0, 0), -Vec3.UnitX), SimpleRouteKind.Straight, st, out _);
+            Assert.Equal(RouteStatus.Valid, straight.Status, straight.Message);
+            Assert.True(straight.Path.IsStraight);
+            var elbow = SimpleRoute.Plan(s, Racks.End(new Vec3(6, 0, -4), Vec3.UnitZ), SimpleRouteKind.Elbow90, st, out _);
+            Assert.Equal(RouteStatus.Valid, elbow.Status, elbow.Message);
+            Assert.Equal(1, elbow.Path.Pis.Count);
+            var notMeeting = SimpleRoute.Plan(s, Racks.End(new Vec3(6, 1.5, -4), Vec3.UnitZ), SimpleRouteKind.Elbow90, st, out _);
+            Assert.Contains("Kick 90", notMeeting.Message, "plain-language reason");
+            var rolled = SimpleRoute.Plan(s, Racks.End(new Vec3(8, 1, 1), -Vec3.UnitX), SimpleRouteKind.Offset, st, out _);
+            Assert.Contains("Rolling Offset", rolled.Message, "Offset is planar only");
+            var rolling = SimpleRoute.Plan(s, Racks.End(new Vec3(8, 1, 1), -Vec3.UnitX), SimpleRouteKind.RollingOffset, st, out _);
+            Assert.Equal(RouteStatus.Valid, rolling.Status, rolling.Message);
+            var auto = SimpleRoute.Plan(s, Racks.End(new Vec3(6, 1.5, -4), Vec3.UnitZ), SimpleRouteKind.Auto, st, out var used);
+            Assert.Equal(SimpleRouteKind.Kick90, used);
+            Assert.Equal(2, auto.Path.Pis.Count);
+            var sad = SimpleRoute.Plan(s, Racks.End(new Vec3(10, 0, 0), -Vec3.UnitX), SimpleRouteKind.Saddle4, new RouteSettings { AngleDeg = 30, SaddleDepth = 0.5, SaddleWidth = 2, BendRadiusFactor = 4 }, out _);
+            Assert.Equal(4, sad.Path.Pis.Count, sad.Message);
+            var affected = SimpleRoute.Affected(rolling);
+            Assert.True(affected.Any(a => a.Contains("extended") || a.Contains("trimmed") || a.Contains("stays")), "segments affected are listed");
+            Assert.True(affected.Any(a => a.Contains("Its other end is not touched")));
+        }
+
+        [Test]
+        public static void PanelFlowPickRouteConnectNext()
+        {
+            var gw = new FakeConnectGateway();
+            var a = Racks.End(Vec3.Zero, Vec3.UnitX); var b = Racks.End(new Vec3(8, 0, 1.5), -Vec3.UnitX);
+            var vm = new ConnectConduitsViewModel(gw, new FakeConduitDialogs());
+            Run(vm.InitializeAsync());
+            Assert.False(vm.ConnectCommand.CanExecute(null));
+            gw.Picks.Enqueue(FakeConnectGateway.P(a)); Run(vm.PickStartCommand.ExecuteAsync());
+            gw.Picks.Enqueue(FakeConnectGateway.P(b)); Run(vm.PickEndCommand.ExecuteAsync());
+            Assert.True(vm.RouteValid, vm.RouteResult);
+            Assert.Contains("Auto → Offset", vm.RouteResult);
+            Assert.True(vm.ShowAngle && vm.IsOffset && !vm.IsSaddle, "only the offset controls");
+            Assert.True(gw.Previews.Last() != null && !gw.Previews.Last().Blocked, "preview drawn in Revit");
+            vm.Route = SimpleRouteKind.Saddle3;
+            Assert.False(vm.RouteValid, "a saddle needs aligned ends");
+            Assert.True(gw.Previews.Last() == null || gw.Previews.Last().Blocked, "the preview follows the settings");
+            Assert.True(vm.IsSaddle && !vm.IsSaddle4);
+            vm.Route = SimpleRouteKind.Auto;
+            Run(vm.ConnectCommand.ExecuteAsync());
+            Assert.Equal("Apply 1", gw.Inner.Calls.Last());
+            Assert.Contains("Pick the next Start", vm.Status);
+            Assert.True(vm.Start == null && vm.End == null, "ready for the next pair");
+            Assert.True(gw.Previews.Last() == null, "preview cleared");
+        }
+
+        [Test]
+        public static void PanelHandlesCancelSwapFailureAndModelChanges()
+        {
+            var gw = new FakeConnectGateway();
+            var a = Racks.End(Vec3.Zero, Vec3.UnitX); var b = Racks.End(new Vec3(6, 1.5, -4), Vec3.UnitZ);
+            gw.Inner.Sources.Add(a); gw.Inner.Targets.Add(b);
+            gw.Selection.Add(FakeConnectGateway.P(a)); gw.Selection.Add(FakeConnectGateway.P(b));
+            var dlg = new FakeConduitDialogs();
+            var vm = new ConnectConduitsViewModel(gw, dlg);
+            Run(vm.InitializeAsync());
+            Assert.True(vm.Start != null && vm.End != null, "preselection used");
+            Assert.True(vm.IsKick && vm.CanFlip, vm.RouteResult);
+            string before = vm.KickSideText;
+            vm.FlipCommand.Execute(null);
+            Assert.True(vm.KickSideText != before, "Flip swaps the kick side");
+            Run(vm.PickStartCommand.ExecuteAsync());   // Esc
+            Assert.Contains("cancelled", vm.Status);
+            Assert.True(vm.Start != null, "cancel keeps the previous pick");
+            vm.SwapCommand.Execute(null);
+            Assert.Equal(b.ElementId, vm.Start.ElementId);
+            gw.Inner.FailApply = true;
+            vm.SwapCommand.Execute(null);
+            Run(vm.ConnectCommand.ExecuteAsync());
+            Assert.Contains("nothing was changed", vm.Status);
+            Assert.True(dlg.Log.Any(l => l.Contains("elbow could not be placed")), "specific reason");
+            Assert.True(vm.Start != null, "picks kept for a retry");
+            a.Origin = new Vec3(0, 0, 0.5); a.FarEnd = a.Origin - Vec3.UnitX * 10;
+            gw.Inner.Change(a.ElementId);
+            System.Threading.Thread.Sleep(10);
+            Assert.Contains("planned again", vm.Status);
+        }
+    }
+}

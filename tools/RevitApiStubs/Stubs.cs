@@ -102,7 +102,7 @@ namespace Autodesk.Revit.DB
 
     public class CurveLoop { }
 
-    public class Reference { public ElementId ElementId => throw X.N(); }
+    public class Reference { public Reference(Element e) { } public ElementId ElementId => throw X.N(); public XYZ GlobalPoint => throw X.N(); }
 
     public class TransformWithBoundary : IDisposable
     {
@@ -393,6 +393,7 @@ namespace Autodesk.Revit.DB
         public IList<TransformWithBoundary> GetModelToProjectionTransforms() => throw X.N();
         public SketchPlane SketchPlane => throw X.N();
         public BoundingBoxXYZ CropBox { get => throw X.N(); set => throw X.N(); }
+        public XYZ ViewDirection => throw X.N();
     }
 
     public class BoundingBoxXYZ : APIObject

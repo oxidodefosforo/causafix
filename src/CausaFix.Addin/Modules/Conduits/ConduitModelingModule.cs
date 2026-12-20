@@ -13,7 +13,7 @@ using CausaFix.Revit.Conduits;
 
 namespace CausaFix.Addin.Modules.Conduits
 {
-    /// <summary>Sixth tool: Conduit Modeling panel. Every command opens the same window and engine with a preset route mode.</summary>
+    /// <summary>Sixth tool: Conduit Modeling panel. Connect Conduits (everyday, one pair) and Batch Connect (advanced) share the planner and the Revit execution.</summary>
     public sealed class ConduitModelingModule : ICausaFixModule
     {
         public string Id => "CausaFix.Conduits";
@@ -23,23 +23,69 @@ namespace CausaFix.Addin.Modules.Conduits
         {
             new CommandSpec
             {
-                Name = "CausaFix.ConduitBatchConnect", Text = "Batch\nConnect",
-                Tooltip = "Connect two groups of open conduit ends (racks, banks, stubs) in one operation.",
-                LongDescription = "Select the source and target conduits, set the first pair, review the predicted pairs, the profile and the 3D preview, then create native conduits and elbows in one Undo step. Modes: offset, Kick 90, 3-point and 4-point saddle.",
-                CommandType = typeof(ConduitBatchConnectCommand), AvailabilityType = typeof(ProjectDocumentAvailability), IconGlyph = "BC", IconColor = "#B5541B"
+                Name = "CausaFix.ConnectConduits", Text = "Connect\nConduits",
+                Tooltip = "Pick Start → Pick End → choose a route → Connect. One conduit pair, native conduits and elbows, one Undo step.",
+                LongDescription = "Routes: Auto, Straight, 90° Elbow, Offset, Rolling Offset, Kick 90, 3-Point Saddle and 4-Point Saddle. The planned route is drawn in the Revit view before you connect.",
+                CommandType = typeof(ConnectConduitsCommand), AvailabilityType = typeof(ProjectDocumentAvailability), IconGlyph = "CC", IconColor = "#B5541B"
             },
-            new CommandSpec { Name = "CausaFix.ConduitOffset", Text = "Offset", Tooltip = "Join parallel conduit runs with two bends (vertical, horizontal or rolling offset).", CommandType = typeof(ConduitOffsetCommand), AvailabilityType = typeof(ProjectDocumentAvailability), IconGlyph = "OF", IconColor = "#B5541B", Large = false },
-            new CommandSpec { Name = "CausaFix.ConduitKick90", Text = "Kick 90", Tooltip = "Join perpendicular runs with a 90° bend and a kick (a single 90° when they are coplanar).", CommandType = typeof(ConduitKick90Command), AvailabilityType = typeof(ProjectDocumentAvailability), IconGlyph = "K9", IconColor = "#B5541B", Large = false },
-            new CommandSpec { Name = "CausaFix.ConduitSaddle3", Text = "3-Point Saddle", Tooltip = "Pass around an obstruction with a center bend and two half bends.", CommandType = typeof(ConduitSaddle3Command), AvailabilityType = typeof(ProjectDocumentAvailability), IconGlyph = "S3", IconColor = "#B5541B", Large = false },
-            new CommandSpec { Name = "CausaFix.ConduitSaddle4", Text = "4-Point Saddle", Tooltip = "Pass a wider obstruction with four bends and a raised middle section.", CommandType = typeof(ConduitSaddle4Command), AvailabilityType = typeof(ProjectDocumentAvailability), IconGlyph = "S4", IconColor = "#B5541B", Large = false },
+            new CommandSpec
+            {
+                Name = "CausaFix.ConduitBatchConnect", Text = "Batch Connect\n(Advanced)",
+                Tooltip = "Advanced: connect two whole groups of conduit ends (racks, banks) with pairing, profile and 3D preview.",
+                LongDescription = "For racks and duct banks: select the source and target conduits, set the first pair, review the predicted pairs, then create all routes in one Undo step.",
+                CommandType = typeof(ConduitBatchConnectCommand), AvailabilityType = typeof(ProjectDocumentAvailability), IconGlyph = "BC", IconColor = "#7A4A2A"
+            },
         };
     }
 
     [Transaction(TransactionMode.Manual)] public sealed class ConduitBatchConnectCommand : IExternalCommand { public Result Execute(ExternalCommandData d, ref string m, ElementSet e) => ConduitWindowLauncher.Open(d, ref m, RouteMode.Offset, "Batch Connect"); }
-    [Transaction(TransactionMode.Manual)] public sealed class ConduitOffsetCommand : IExternalCommand { public Result Execute(ExternalCommandData d, ref string m, ElementSet e) => ConduitWindowLauncher.Open(d, ref m, RouteMode.Offset, "Offset"); }
-    [Transaction(TransactionMode.Manual)] public sealed class ConduitKick90Command : IExternalCommand { public Result Execute(ExternalCommandData d, ref string m, ElementSet e) => ConduitWindowLauncher.Open(d, ref m, RouteMode.Kick90, "Kick 90"); }
-    [Transaction(TransactionMode.Manual)] public sealed class ConduitSaddle3Command : IExternalCommand { public Result Execute(ExternalCommandData d, ref string m, ElementSet e) => ConduitWindowLauncher.Open(d, ref m, RouteMode.Saddle3, "3-Point Saddle"); }
-    [Transaction(TransactionMode.Manual)] public sealed class ConduitSaddle4Command : IExternalCommand { public Result Execute(ExternalCommandData d, ref string m, ElementSet e) => ConduitWindowLauncher.Open(d, ref m, RouteMode.Saddle4, "4-Point Saddle"); }
+
+    /// <summary>The compact Connect Conduits panel (one at a time, bound to its document).</summary>
+    [Transaction(TransactionMode.Manual)]
+    public sealed class ConnectConduitsCommand : IExternalCommand
+    {
+        private static ConnectConduitsWindow _window;
+        private static string _windowDoc;
+
+        public Result Execute(ExternalCommandData data, ref string message, ElementSet elements)
+        {
+            var doc = data.Application.ActiveUIDocument?.Document;
+            string title = doc?.Title ?? string.Empty;
+            if (_window != null)
+            {
+                if (string.Equals(_windowDoc, title, StringComparison.Ordinal)) { if (_window.WindowState == WindowState.Minimized) _window.WindowState = WindowState.Normal; _window.Activate(); return Result.Succeeded; }
+                _window.ForceClose = true; _window.Close();
+            }
+            ConduitService service = null;
+            ConnectConduitsViewModel created = null;
+            var result = ToolLauncher.Open("Connect Conduits", data, ref message, step =>
+            {
+                step("creating the API dispatcher (ExternalEvent)");
+                var dispatcher = new RevitDispatcher();
+                service = new ConduitService(dispatcher, doc) { Trace = m => Services.Log.Info(m) };
+                step("building the panel (XAML)");
+                var window = new ConnectConduitsWindow();
+                var vm = new ConnectConduitsViewModel(service, new ConduitDialogs(window), m => Services.Log.Info(m));
+                created = vm;
+                window.DataContext = vm;
+                Diagnostics.RegisterWindow(window, "CausaFix.Addin.Modules.Conduits", "CausaFix.Conduits.", "CausaFix.Revit.Conduits");
+                Action<string> onClosing = closing => { if (string.Equals(closing, title, StringComparison.Ordinal)) window.Dispatcher.BeginInvoke(new Action(() => { window.ForceClose = true; window.Close(); })); };
+                App.DocumentClosing += onClosing;
+                var svc = service;
+                window.Closed += async (s, e) =>
+                {
+                    App.DocumentClosing -= onClosing;
+                    if (ReferenceEquals(_window, window)) { _window = null; _windowDoc = null; }
+                    try { await vm.DetachAsync(); } catch (Exception) { }
+                    svc.Dispose();
+                };
+                _window = window; _windowDoc = title;
+                return window;
+            }, w => ((ConnectConduitsWindow)w).Initialize());
+            if (result != Result.Succeeded) { _window = null; _windowDoc = null; try { service?.Dispose(); } catch (Exception) { } }
+            return result;
+        }
+    }
 
     /// <summary>One modeless window at a time, bound to the document it was opened for.</summary>
     public static class ConduitWindowLauncher

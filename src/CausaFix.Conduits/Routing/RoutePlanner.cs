@@ -101,7 +101,18 @@ namespace CausaFix.Conduits.Routing
             double theta = s.AngleDeg * Deg;
             switch (s.Mode)
             {
+                case RouteMode.Straight:
+                    {
+                        if (Vec3.Angle(a, -b) > ParallelToleranceDeg * Deg) { error = "The ends do not face each other (" + Math.Round(Vec3.Angle(a, -b) / Deg) + "° apart): a straight join needs ends on one line."; return null; }
+                        Vec3 d = T.Origin - S.Origin;
+                        if (d.Dot(a) < -1e-6) { error = "The end is behind the start along the run."; return null; }
+                        double lat = d.Reject(a).Length;
+                        if (lat > AlignTolerance) { error = "The ends are not on one line (" + Mm(lat) + " apart across the run): use Offset or Rolling Offset."; return null; }
+                        path.Summary = "Straight join (" + Mm(d.Dot(a)) + ").";
+                        break;
+                    }
                 case RouteMode.Offset:
+                case RouteMode.RollingOffset:
                     {
                         if (Vec3.Angle(a, -b) > ParallelToleranceDeg * Deg) { error = "The runs are not parallel (" + Math.Round(Vec3.Angle(a, -b) / Deg) + "°): use Kick 90."; return null; }
                         Vec3 d = T.Origin - S.Origin;
@@ -109,8 +120,16 @@ namespace CausaFix.Conduits.Routing
                         Vec3 o = d.Reject(a);
                         double off = o.Length;
                         if (along <= 0) { error = "The target end is behind the source end along the run."; return null; }
-                        if (off < AlignTolerance) { path.Summary = "Straight join (" + Mm(along) + ")."; return path; }
+                        if (off < AlignTolerance) { path.Summary = "Straight join (" + Mm(along) + ")."; break; }
                         Vec3 n = o / off;
+                        if (s.Mode == RouteMode.Offset && s.PlanarOffsetOnly)
+                        {
+                            // Planar offset: vertical, or horizontal, relative to the run (a vertical run has no vertical offset).
+                            bool runVertical = Math.Abs(a.Z) > 0.95;
+                            bool vertical = !runVertical && Math.Abs(n.Z) > Math.Cos(1 * Deg);
+                            bool horizontal = runVertical || Math.Abs(n.Z) < Math.Sin(1 * Deg);
+                            if (!vertical && !horizontal) { error = "The offset is both vertical (" + Mm(Math.Abs(o.Z)) + ") and horizontal (" + Mm(Math.Sqrt(o.X * o.X + o.Y * o.Y)) + "): choose Rolling Offset."; return null; }
+                        }
                         double tan = Math.Tan(theta), sin = Math.Sin(theta);
                         double adv = off / tan, diag = off / sin, Tg = R * Math.Tan(theta / 2);
                         if (along < adv) { error = "Not enough run length for a " + s.AngleDeg + "° offset: needs " + Mm(adv) + " along the run, there is " + Mm(along) + ". Use a steeper angle."; return null; }
@@ -129,6 +148,7 @@ namespace CausaFix.Conduits.Routing
                         break;
                     }
                 case RouteMode.Kick90:
+                case RouteMode.Elbow90:
                     {
                         double perp = Vec3.Angle(a, -b) / Deg;
                         if (Math.Abs(perp - 90) > 10) { error = "The runs are not perpendicular (" + Math.Round(perp) + "°): use Offset."; return null; }
@@ -153,6 +173,7 @@ namespace CausaFix.Conduits.Routing
                             path.Summary = "Coplanar 90° bend.";
                             break;
                         }
+                        if (s.Mode == RouteMode.Elbow90) { error = "The runs do not meet (" + Mm(qPerp) + " out of plane): a single 90° elbow cannot join them; use Kick 90."; return null; }
                         double kickTheta = theta;
                         if (kickTheta >= 90 * Deg - 1e-9) { error = "The runs are not coplanar (" + Mm(qPerp) + " apart): a kick angle below 90° is needed."; return null; }
                         double sKick = qPar - qPerp / Math.Tan(kickTheta);

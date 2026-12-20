@@ -48,7 +48,13 @@ namespace CausaFix.Conduits.Model
         /// <summary>Three bends (center + two halves) around an obstruction on an aligned run.</summary>
         Saddle3,
         /// <summary>Four bends with a raised middle section for wider obstructions.</summary>
-        Saddle4
+        Saddle4,
+        /// <summary>No bend: the ends are on one line, facing each other.</summary>
+        Straight,
+        /// <summary>A single 90° elbow: perpendicular runs that meet (coplanar).</summary>
+        Elbow90,
+        /// <summary>Two bends joining parallel runs offset both vertically and horizontally.</summary>
+        RollingOffset
     }
 
     public enum KickSide
@@ -87,6 +93,8 @@ namespace CausaFix.Conduits.Model
         public double Clearance { get; set; }
         /// <summary>Apply only the valid pairs (otherwise all-or-nothing).</summary>
         public bool ValidPairsOnly { get; set; }
+        /// <summary>Offset mode accepts only a purely vertical or purely horizontal offset (combined → Rolling Offset).</summary>
+        public bool PlanarOffsetOnly { get; set; }
 
         public RouteSettings Clone() => (RouteSettings)MemberwiseClone();
 
@@ -97,10 +105,14 @@ namespace CausaFix.Conduits.Model
         public string AngleProblem()
         {
             double a = AngleDeg;
+            if (Mode == RouteMode.Straight || Mode == RouteMode.Elbow90) return "";
             if (double.IsNaN(a) || a <= 0) return "The angle must be greater than 0°.";
             switch (Mode)
             {
-                case RouteMode.Offset: return a >= 90 ? "An offset needs a bend angle below 90° (90° gives no forward run)." : "";
+                case RouteMode.Offset:
+                case RouteMode.RollingOffset: return a >= 90 ? "An offset needs a bend angle below 90° (90° gives no forward run)." : "";
+                case RouteMode.Straight:
+                case RouteMode.Elbow90: return "";
                 case RouteMode.Kick90: return a > 90 ? "The kick angle cannot exceed 90°." : "";
                 case RouteMode.Saddle3: return a > 90 ? "The center bend of a 3-point saddle cannot exceed 90° (side bends ≤ 45°)." : "";
                 case RouteMode.Saddle4: return a >= 90 ? "A 4-point saddle needs bends below 90°." : "";

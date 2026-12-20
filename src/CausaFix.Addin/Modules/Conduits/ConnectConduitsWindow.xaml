@@ -1,0 +1,137 @@
+<Window x:Class="CausaFix.Addin.Modules.Conduits.ConnectConduitsWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="CausaFixIt · Connect Conduits" Icon="/CausaFix.Addin;component/Assets/causafixit-32.png"
+        Width="420" Height="700" MinWidth="380" MinHeight="520" ResizeMode="CanResizeWithGrip"
+        WindowStartupLocation="CenterScreen" UseLayoutRounding="True" TextOptions.TextFormattingMode="Display"
+        FontFamily="Segoe UI" FontSize="12" Background="#F7F9FA">
+    <Window.Resources>
+        <ResourceDictionary>
+            <ResourceDictionary.MergedDictionaries>
+                <ResourceDictionary Source="/CausaFix.Addin;component/Shared/Theme.xaml" />
+            </ResourceDictionary.MergedDictionaries>
+            <Style TargetType="TextBlock" x:Key="Label">
+                <Setter Property="VerticalAlignment" Value="Center" />
+                <Setter Property="Margin" Value="0,0,6,0" />
+            </Style>
+        </ResourceDictionary>
+    </Window.Resources>
+    <DockPanel>
+        <Border DockPanel.Dock="Top" Background="{StaticResource Slate}" Padding="10,6">
+            <StackPanel Orientation="Horizontal">
+                <Image Source="/CausaFix.Addin;component/Assets/causafixit-64.png" Width="22" Height="22" Margin="0,0,8,0" AutomationProperties.Name="CausaFixIt logo" />
+                <TextBlock Text="Connect Conduits" Foreground="White" FontSize="14" FontWeight="SemiBold" VerticalAlignment="Center" />
+            </StackPanel>
+        </Border>
+
+        <Border DockPanel.Dock="Bottom" Background="White" BorderBrush="{StaticResource Line}" BorderThickness="0,1,0,0" Padding="10,6">
+            <StackPanel>
+                <TextBlock Text="{Binding Status}" TextWrapping="Wrap" Margin="0,0,0,6" />
+                <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
+                    <Button x:Name="ClearButton" Content="Clear" Command="{Binding ClearCommand}" />
+                    <Button x:Name="ConnectButton" Content="Connect" Style="{StaticResource Primary}" Command="{Binding ConnectCommand}" ToolTip="Create the planned route (one Undo step)" />
+                    <Button x:Name="CloseButton" Content="Close" IsCancel="True" Click="OnClose" />
+                </StackPanel>
+            </StackPanel>
+        </Border>
+
+        <ScrollViewer VerticalScrollBarVisibility="Auto" Padding="10,8">
+            <StackPanel>
+                <!-- 1. Ends -->
+                <TextBlock Text="1. Ends" FontWeight="SemiBold" Margin="0,0,0,4" />
+                <Grid Margin="0,0,0,2">
+                    <Grid.ColumnDefinitions><ColumnDefinition Width="Auto" /><ColumnDefinition Width="*" /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions>
+                    <Button x:Name="PickStartButton" Content="Pick Start" Command="{Binding PickStartCommand}" Margin="0,0,6,0" MinWidth="80" ToolTip="Click the conduit near the open end to start from" />
+                    <TextBlock Grid.Column="1" Text="{Binding StartText}" TextWrapping="Wrap" VerticalAlignment="Center" />
+                    <Button Grid.Column="2" Content="Switch end" Command="{Binding SwitchStartEndCommand}" ToolTip="Use the other open end of this conduit" />
+                </Grid>
+                <Grid Margin="0,2,0,2">
+                    <Grid.ColumnDefinitions><ColumnDefinition Width="Auto" /><ColumnDefinition Width="*" /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions>
+                    <Button x:Name="PickEndButton" Content="Pick End" Command="{Binding PickEndCommand}" Margin="0,0,6,0" MinWidth="80" ToolTip="Click the conduit near the open end to connect to" />
+                    <TextBlock Grid.Column="1" Text="{Binding EndText}" TextWrapping="Wrap" VerticalAlignment="Center" />
+                    <Button Grid.Column="2" Content="Switch end" Command="{Binding SwitchEndEndCommand}" />
+                </Grid>
+                <Button Content="Swap Start / End" Command="{Binding SwapCommand}" HorizontalAlignment="Left" Margin="0,2,0,10" />
+
+                <!-- 2. Route -->
+                <TextBlock Text="2. Route" FontWeight="SemiBold" Margin="0,0,0,4" />
+                <ListBox x:Name="RouteList" ItemsSource="{Binding Routes}" SelectedItem="{Binding SelectedRoute}" BorderThickness="0" Background="Transparent"
+                         ScrollViewer.HorizontalScrollBarVisibility="Disabled" AutomationProperties.Name="Route">
+                    <ListBox.ItemsPanel>
+                        <ItemsPanelTemplate><WrapPanel /></ItemsPanelTemplate>
+                    </ListBox.ItemsPanel>
+                    <ListBox.ItemTemplate>
+                        <DataTemplate>
+                            <StackPanel Width="84" Margin="2" ToolTip="{Binding ToolTip}" AutomationProperties.Name="{Binding Label}">
+                                <Border Background="White" BorderBrush="#C9D1D8" BorderThickness="1" Height="30" Width="52" HorizontalAlignment="Center">
+                                    <Path Data="{Binding Diagram}" Stroke="#23394D" StrokeThickness="2" Width="40" Height="24" Stretch="None" Margin="5,2" />
+                                </Border>
+                                <TextBlock Text="{Binding Label}" TextAlignment="Center" TextWrapping="Wrap" FontSize="11" Margin="0,2,0,0" />
+                            </StackPanel>
+                        </DataTemplate>
+                    </ListBox.ItemTemplate>
+                </ListBox>
+
+                <!-- 3. Route settings (only what the route uses) -->
+                <StackPanel Margin="0,6,0,0">
+                    <StackPanel Orientation="Horizontal" Visibility="{Binding ShowAngle, Converter={StaticResource BoolToVis}}" Margin="0,2">
+                        <TextBlock Text="Angle (°)" Style="{StaticResource Label}" />
+                        <ComboBox Width="70" IsEditable="True" ItemsSource="{Binding AnglePresets}" Text="{Binding AngleText, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="Angle" />
+                        <TextBlock Text="{Binding AngleMeaning}" Style="{StaticResource Hint}" VerticalAlignment="Center" Margin="6,0,0,0" TextWrapping="Wrap" MaxWidth="200" />
+                    </StackPanel>
+                    <TextBlock Text="{Binding OffsetText}" Style="{StaticResource Hint}" TextWrapping="Wrap" Visibility="{Binding IsOffset, Converter={StaticResource BoolToVis}}" />
+                    <StackPanel Visibility="{Binding IsKick, Converter={StaticResource BoolToVis}}" Margin="0,2">
+                        <TextBlock Text="{Binding KickSideText}" />
+                    </StackPanel>
+                    <StackPanel Visibility="{Binding IsSaddle, Converter={StaticResource BoolToVis}}" Margin="0,2">
+                        <StackPanel Orientation="Horizontal" Margin="0,2">
+                            <TextBlock Text="Depth (centerline rise)" Style="{StaticResource Label}" />
+                            <TextBox Width="90" Text="{Binding DepthText, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="Saddle depth" />
+                        </StackPanel>
+                        <StackPanel Orientation="Horizontal" Margin="0,2" Visibility="{Binding IsSaddle4, Converter={StaticResource BoolToVis}}">
+                            <TextBlock Text="Width (centerline, bends 2–3)" Style="{StaticResource Label}" />
+                            <TextBox Width="90" Text="{Binding WidthText, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="Saddle width" />
+                        </StackPanel>
+                        <WrapPanel Margin="0,2">
+                            <TextBlock Text="Direction" Style="{StaticResource Label}" />
+                            <Button Content="Up" Command="{Binding RollCommand}" CommandParameter="0" />
+                            <Button Content="Right" Command="{Binding RollCommand}" CommandParameter="90" />
+                            <Button Content="Down" Command="{Binding RollCommand}" CommandParameter="180" />
+                            <Button Content="Left" Command="{Binding RollCommand}" CommandParameter="270" />
+                        </WrapPanel>
+                        <TextBlock Text="{Binding RollText}" Style="{StaticResource Hint}" TextWrapping="Wrap" />
+                    </StackPanel>
+                    <Button Content="Flip Route" Command="{Binding FlipCommand}" HorizontalAlignment="Left" Margin="0,4,0,0"
+                            Visibility="{Binding CanFlip, Converter={StaticResource BoolToVis}}" ToolTip="Kick 90: swap the 90° and kick sides. Saddles: opposite direction." />
+                    <Expander Header="Advanced" Margin="0,8,0,0">
+                        <StackPanel Margin="8,4,0,0">
+                            <StackPanel Orientation="Horizontal" Margin="0,2">
+                                <TextBlock Text="Bend radius (× diameter)" Style="{StaticResource Label}" />
+                                <TextBox Width="50" Text="{Binding RadiusFactorText, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="Bend radius factor"
+                                         ToolTip="Used to plan and preview; the elbow family decides the final radius, checked on Connect" />
+                            </StackPanel>
+                            <StackPanel Orientation="Horizontal" Margin="0,2">
+                                <TextBlock Text="Min. straight between bends" Style="{StaticResource Label}" />
+                                <TextBox Width="80" Text="{Binding MinStraightText, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="Minimum straight" />
+                            </StackPanel>
+                        </StackPanel>
+                    </Expander>
+                    <TextBlock Text="{Binding SettingsError}" Foreground="#B3261E" TextWrapping="Wrap" Visibility="{Binding SettingsError, Converter={StaticResource TextToVis}}" />
+                </StackPanel>
+
+                <!-- 4. Result -->
+                <Border Margin="0,10,0,0" Padding="8,6" BorderThickness="1" Background="White" BorderBrush="#C9D1D8">
+                    <StackPanel>
+                        <TextBlock x:Name="RouteResultText" Text="{Binding RouteResult}" TextWrapping="Wrap" FontWeight="SemiBold" />
+                        <ItemsControl ItemsSource="{Binding Affected}" Margin="0,4,0,0">
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate><TextBlock Text="{Binding StringFormat='• {0}'}" TextWrapping="Wrap" Style="{StaticResource Hint}" /></DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                        <TextBlock Text="The planned route is drawn in the Revit view (orange; red when it cannot be built)." Style="{StaticResource Hint}" TextWrapping="Wrap" Margin="0,4,0,0" />
+                    </StackPanel>
+                </Border>
+            </StackPanel>
+        </ScrollViewer>
+    </DockPanel>
+</Window>

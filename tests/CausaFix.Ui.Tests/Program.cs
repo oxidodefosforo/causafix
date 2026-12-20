@@ -60,6 +60,7 @@ namespace CausaFix.Ui.Tests
                 ExcelLinkWindowOpens();
                 ViewRangeVisualizerWindowShowsAndKeepsState();
                 ConduitModelingWindowPairsAndPreviews();
+                ConnectConduitsPanelWorks();
             }
             catch (Exception ex) { Fail("exception: " + ex); }
             Print();
@@ -337,6 +338,43 @@ namespace CausaFix.Ui.Tests
                 }
                 Pump(300);
                 Check(closed && gw.Subscribers == 0, "a real click on Close closes the window and leaves no handler (closed=" + closed + ", handlers=" + gw.Subscribers + ")");
+            }
+            finally { if (!closed) { win.ForceClose = true; win.Close(); Pump(100); } }
+        }
+
+        private static void ConnectConduitsPanelWorks()
+        {
+            Step("connect conduits: open");
+            var gw = new CausaFix.Core.Tests.FakeConnectGateway();
+            var a = CausaFix.Core.Tests.Racks.End(CausaFix.Conduits.Geometry.Vec3.Zero, CausaFix.Conduits.Geometry.Vec3.UnitX);
+            var b = CausaFix.Core.Tests.Racks.End(new CausaFix.Conduits.Geometry.Vec3(8, 0, 1.5), -CausaFix.Conduits.Geometry.Vec3.UnitX);
+            gw.Picks.Enqueue(CausaFix.Core.Tests.FakeConnectGateway.P(a));
+            gw.Picks.Enqueue(CausaFix.Core.Tests.FakeConnectGateway.P(b));
+            var vm = new CausaFix.Conduits.ViewModels.ConnectConduitsViewModel(gw, new CausaFix.Core.Tests.FakeConduitDialogs());
+            var win = new CausaFix.Addin.Modules.Conduits.ConnectConduitsWindow { DataContext = vm, WindowStartupLocation = WindowStartupLocation.Manual, Left = 0, Top = 0, Topmost = true };
+            CausaFix.Addin.Shared.Diagnostics.FitToScreen(win);
+            bool closed = false;
+            win.Closed += (s, e) => closed = true;
+            win.Show(); win.Activate(); win.Initialize(); Pump(600);
+            try
+            {
+                EnglishAndNotClipped(win, "Connect Conduits");
+                Click(Find<Button>(win, x => x.Name == "PickStartButton")); Pump(300);
+                Click(Find<Button>(win, x => x.Name == "PickEndButton")); Pump(400);
+                Check(vm.RouteValid, "two picks plan a route: " + vm.RouteResult);
+                var list = Find<ListBox>(win, l => l.Name == "RouteList");
+                var item = list == null ? null : list.ItemContainerGenerator.ContainerFromIndex(4) as ListBoxItem;
+                Check(item != null, "route choices shown");
+                if (item != null) Click(item);
+                Pump(300);
+                Check(vm.Route == CausaFix.Conduits.Routing.SimpleRouteKind.RollingOffset, "a click on a route diagram selects it (" + vm.Route + ")");
+                var connect = Find<Button>(win, x => x.Name == "ConnectButton");
+                Check(connect != null && connect.IsEnabled, "Connect enabled for a valid route");
+                if (connect != null) Click(connect);
+                Pump(500);
+                Check(gw.Inner.Calls.Contains("Apply 1"), "Connect sends one route");
+                Click(Find<Button>(win, x => x.Name == "CloseButton")); Pump(300);
+                Check(closed, "Close closes the panel");
             }
             finally { if (!closed) { win.ForceClose = true; win.Close(); Pump(100); } }
         }

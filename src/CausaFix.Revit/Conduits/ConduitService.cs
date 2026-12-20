@@ -19,7 +19,7 @@ namespace CausaFix.Revit.Conduits
     /// use; nothing is kept between calls except ids and coordinates. Model changes happen only in Apply / Revert, in one
     /// transaction each (one Undo step), rolled back entirely on failure unless "valid routes only" was chosen.
     /// </summary>
-    public sealed class ConduitService : IConduitGateway, IDisposable
+    public sealed class ConduitService : IConnectGateway, IDisposable
     {
         private readonly RevitDispatcher _dispatcher;
         private readonly RevitSession _session = new RevitSession();
@@ -122,6 +122,60 @@ namespace CausaFix.Revit.Conduits
             foreach (var id in ids.Distinct()) res.Conduits.Add(Read(doc, doc.GetElement(id) as Conduit));
             Log("picked " + res.Conduits.Count + (source ? " source" : " target") + " conduit(s)");
             return res;
+        });
+
+        public Task<PickedEnd> PickOne(string prompt) => _dispatcher.InvokeAsync(app =>
+        {
+            var uidoc = _session.RequireUi(app);
+            var doc = uidoc.Document;
+            string vp = ViewProblem(uidoc.ActiveView);
+            if (vp.Length > 0) throw new InvalidOperationException(vp);
+            Reference r;
+            try { r = uidoc.Selection.PickObject(ObjectType.Element, new ConduitFilter(), prompt); }
+            catch (Autodesk.Revit.Exceptions.OperationCanceledException) { return new PickedEnd { Cancelled = true }; }
+            var cand = Read(doc, doc.GetElement(r.ElementId) as Conduit);
+            var res = new PickedEnd { Conduit = cand, Message = cand.Problem };
+            if (cand.OpenEnds.Count == 0) return res;
+            // The open end nearest the click (in plan the click has no meaningful Z: compare in the view plane when possible).
+            XYZ click = r.GlobalPoint;
+            res.End = click == null ? cand.OpenEnds[0] : cand.OpenEnds.OrderBy(e => Dist(e.Origin, click, uidoc.ActiveView)).First();
+            Log("picked end " + res.End);
+            return res;
+        });
+
+        private static double Dist(Vec3 a, XYZ click, View v)
+        {
+            var d = new Vec3(a.X - click.X, a.Y - click.Y, a.Z - click.Z);
+            try
+            {
+                var n = v.ViewDirection;
+                if (n != null) { var dir = new Vec3(n.X, n.Y, n.Z).Normalized(); d = d.Reject(dir); }
+            }
+            catch (Exception) { }
+            return d.Length;
+        }
+
+        public Task<List<PickedEnd>> FromSelection() => _dispatcher.InvokeAsync(app =>
+        {
+            var uidoc = _session.RequireUi(app);
+            var doc = uidoc.Document;
+            var list = new List<PickedEnd>();
+            foreach (var id in uidoc.Selection.GetElementIds())
+            {
+                if (!(doc.GetElement(id) is Conduit c)) continue;
+                var cand = Read(doc, c);
+                if (cand.OpenEnds.Count == 0) continue;
+                // Only unambiguous ends are taken: a conduit with both ends open needs the click (or Switch).
+                list.Add(new PickedEnd { Conduit = cand, End = cand.OpenEnds[0] });
+            }
+            return list.Count > 2 ? new List<PickedEnd>() : list;
+        });
+
+        public Task SetPreview(RoutePreview preview) => _dispatcher.InvokeAsync(app =>
+        {
+            var uidoc = app.ActiveUIDocument;
+            ConduitPreviewServer.Set(_doc, preview);
+            try { if (uidoc != null && Same(uidoc.Document)) uidoc.RefreshActiveView(); } catch (Exception) { }
         });
 
         public Task<PickResult> Reread(IList<long> ids) => _dispatcher.InvokeAsync(app =>
