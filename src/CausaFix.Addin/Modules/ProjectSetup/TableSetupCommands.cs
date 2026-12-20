@@ -31,14 +31,14 @@ namespace CausaFix.Addin.Modules.ProjectSetup
     /// <summary>One modeless window per entry point; both edit the same table and apply through the same service.</summary>
     public static class TableSetupLauncher
     {
-        private static readonly Dictionary<SetupSource, TableSetupWindow> Windows = new Dictionary<SetupSource, TableSetupWindow>();
+        private static readonly Dictionary<SetupSource, TableSetupWindow> OpenWindows = new Dictionary<SetupSource, TableSetupWindow>();
 
         /// <summary>Table profiles (kind "ProjectSetup", format 1). The rule-based profiles stay in ProjectSetup\Profiles.</summary>
         public static string ProfilesFolder => Path.Combine(Core.Settings.SettingsStore.DefaultRoot, "ProjectSetup", "TableProfiles");
 
         public static Result Open(SetupSource source, ExternalCommandData commandData, ref string message)
         {
-            if (Windows.TryGetValue(source, out var open))
+            if (OpenWindows.TryGetValue(source, out var open))
             {
                 if (open.WindowState == WindowState.Minimized) open.WindowState = WindowState.Normal;
                 open.Activate();
@@ -85,9 +85,9 @@ namespace CausaFix.Addin.Modules.ProjectSetup
                 {
                     App.DocumentClosing -= onClosing;
                     svc.Dispose();
-                    Windows.Remove(source);
+                    OpenWindows.Remove(source);
                 };
-                Windows[source] = window;
+                OpenWindows[source] = window;
                 return window;
             }, w =>
             {
@@ -101,7 +101,7 @@ namespace CausaFix.Addin.Modules.ProjectSetup
             });
             if (result != Result.Succeeded)
             {
-                Windows.Remove(source);
+                OpenWindows.Remove(source);
                 try { service?.Dispose(); if (service == null) dispatcher?.Dispose(); } catch (Exception) { }
             }
             return result;
