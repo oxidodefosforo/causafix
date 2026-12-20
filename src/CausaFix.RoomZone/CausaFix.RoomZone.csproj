@@ -1,0 +1,15 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!--
+    Room & Zone Data logic: mappings (Room/Space/MEP Zone parameter -> element parameter), matching statuses,
+    write policies, preview, tags and schedule requests, RoomZoneData profiles and the view model. No WPF and no
+    Revit API (tested on any machine). Revit access goes through IRoomZoneGateway (CausaFix.Revit/RoomZone).
+  -->
+  <PropertyGroup>
+    <TargetFrameworks>net48;net8.0</TargetFrameworks>
+    <RootNamespace>CausaFix.RoomZone</RootNamespace>
+    <AssemblyName>CausaFix.RoomZone</AssemblyName>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\CausaFix.Core\CausaFix.Core.csproj" />
+  </ItemGroup>
+</Project>

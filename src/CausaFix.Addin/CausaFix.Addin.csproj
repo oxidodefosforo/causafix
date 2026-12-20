@@ -22,6 +22,7 @@
     <ProjectReference Include="..\CausaFix.Keynotes\CausaFix.Keynotes.csproj" SetTargetFramework="TargetFramework=$(CoreTargetFramework)" />
     <ProjectReference Include="..\CausaFix.ViewRange\CausaFix.ViewRange.csproj" SetTargetFramework="TargetFramework=$(CoreTargetFramework)" />
     <ProjectReference Include="..\CausaFix.Conduits\CausaFix.Conduits.csproj" SetTargetFramework="TargetFramework=$(CoreTargetFramework)" />
+    <ProjectReference Include="..\CausaFix.RoomZone\CausaFix.RoomZone.csproj" SetTargetFramework="TargetFramework=$(CoreTargetFramework)" />
     <ProjectReference Include="..\CausaFix.Revit\CausaFix.Revit.csproj" />
   </ItemGroup>
 

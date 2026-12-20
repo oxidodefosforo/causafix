@@ -1,0 +1,107 @@
+{
+  "Format": 1,
+  "Kind": "RoomZoneData",
+  "Name": "Hospital MEP - room data (sample)",
+  "Description": "Room number\/name and department from the architectural link; MEP zone from spaces.",
+  "ModifiedUtc": "\/Date(1797724800000)\/",
+  "Settings": {
+    "Source": 2,
+    "SearchHost": true,
+    "Links": [
+      "ARCH_Hospital.rvt"
+    ],
+    "Scope": 2,
+    "Phase": "",
+    "ToleranceMm": 300,
+    "VerticalOffsetMm": 1500,
+    "SameLevelOnly": false,
+    "Unmatched": 0,
+    "FallbackValue": ""
+  },
+  "Mappings": [
+    {
+      "Enabled": true,
+      "Kind": 0,
+      "Source": "Number",
+      "Categories": [
+        "OST_LightingFixtures",
+        "OST_ElectricalFixtures",
+        "OST_CommunicationDevices",
+        "OST_FireAlarmDevices"
+      ],
+      "Destination": "CFX_Room Number",
+      "DestinationGuid": "",
+      "Policy": 1
+    },
+    {
+      "Enabled": true,
+      "Kind": 0,
+      "Source": "Name",
+      "Categories": [
+        "OST_LightingFixtures",
+        "OST_ElectricalFixtures",
+        "OST_CommunicationDevices",
+        "OST_FireAlarmDevices"
+      ],
+      "Destination": "CFX_Room Name",
+      "DestinationGuid": "",
+      "Policy": 1
+    },
+    {
+      "Enabled": true,
+      "Kind": 0,
+      "Source": "Department",
+      "Categories": [
+        "OST_LightingFixtures",
+        "OST_ElectricalFixtures"
+      ],
+      "Destination": "CFX_Department",
+      "DestinationGuid": "",
+      "Policy": 0
+    },
+    {
+      "Enabled": true,
+      "Kind": 1,
+      "Source": "Zone (MEP Zone)",
+      "Categories": [
+        "OST_LightingFixtures"
+      ],
+      "Destination": "CFX_Zone",
+      "DestinationGuid": "",
+      "Policy": 1
+    }
+  ],
+  "Tags": {
+    "Categories": [
+      {
+        "Category": "OST_LightingFixtures",
+        "TagType": "CFX Room Tag - Lighting : Standard"
+      }
+    ],
+    "Leader": false,
+    "Orientation": 0,
+    "OffsetXmm": 0,
+    "OffsetYmm": 4,
+    "SkipTagged": true,
+    "OnlyWithValue": true
+  },
+  "Schedule": {
+    "Name": "Lighting Fixtures by Room",
+    "Categories": [
+      "OST_LightingFixtures"
+    ],
+    "Fields": [
+      "CFX_Room Number",
+      "CFX_Room Name",
+      "Family and Type",
+      "Count"
+    ],
+    "GroupBy": [
+      "CFX_Room Number",
+      "Family and Type"
+    ],
+    "Itemize": false,
+    "GrandTotals": true,
+    "UpdateExisting": true
+  }
+}

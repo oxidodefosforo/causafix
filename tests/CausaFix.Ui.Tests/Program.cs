@@ -62,6 +62,7 @@ namespace CausaFix.Ui.Tests
                 ConduitModelingWindowPairsAndPreviews();
                 ConnectConduitsPanelWorks();
                 TableSetupWindowValidatesRemapsAndApplies();
+                RoomZoneWindowPreviewsAndApplies();
             }
             catch (Exception ex) { Fail("exception: " + ex); }
             Print();
@@ -418,6 +419,59 @@ namespace CausaFix.Ui.Tests
                 Check(vm.Profiles.Contains("UI profile"), "Save stores the profile");
                 Click(Find<Button>(win, b => b.Name == "CloseButton")); Pump(300);
                 Check(closed, "Close closes the window");
+            }
+            finally
+            {
+                if (!closed) { win.ForceClose = true; win.Close(); Pump(100); }
+                try { Directory.Delete(dir, true); } catch (Exception) { }
+            }
+        }
+
+        private static void RoomZoneWindowPreviewsAndApplies()
+        {
+            Step("room & zone data: open");
+            string dir = Path.Combine(Path.GetTempPath(), "cf-ui-rz-" + Guid.NewGuid().ToString("N"));
+            var gw = new CausaFix.Core.Tests.FakeRoomZoneGateway();
+            var vm = new CausaFix.RoomZone.ViewModels.RoomZoneViewModel(gw, new CausaFix.Core.Tests.FakeRoomZoneDialogs { PromptAnswer = "CFX_Room Number" }, dir);
+            var win = new CausaFix.Addin.Modules.RoomZone.RoomZoneWindow { DataContext = vm, WindowStartupLocation = WindowStartupLocation.Manual, Left = 0, Top = 0, Topmost = true };
+            CausaFix.Addin.Shared.Diagnostics.FitToScreen(win);
+            bool closed = false;
+            win.Closed += (s, e) => closed = true;
+            win.Show(); win.Activate(); win.Initialize(); Pump(600);
+            try
+            {
+                Check(win.ActualWidth <= SystemParameters.WorkArea.Width + 1 && win.ActualHeight <= SystemParameters.WorkArea.Height + 1, "Room & Zone Data fits the screen");
+                EnglishAndNotClipped(win, "Room & Zone Data");
+                Click(Find<Button>(win, b => b.Name == "AddMappingButton")); Pump(300);
+                Check(vm.Mappings.Count == 1, "Add Mapping adds a row");
+                var cats = Find<ListBox>(win, l => l.Name == "CategoryList");
+                var first = cats?.ItemContainerGenerator.ContainerFromIndex(0) as ListBoxItem;
+                var box = first == null ? null : Find<CheckBox>(first, c => true);
+                if (box != null) Click(box);
+                Pump(300);
+                Check(vm.Mappings[0].Rule.Categories.Count == 1, "a click on a category checks it for the mapping");
+                Click(Find<Button>(win, b => b.Name == "CreateParameterButton")); Pump(600);
+                Check(vm.Mappings[0].Destination == "CFX_Room Number", "Create Shared Parameter sets the destination");
+                Click(Find<Button>(win, b => b.Name == "PreviewButton")); Pump(600);
+                Check(vm.AllRows.Count == 3, "Preview lists the elements (" + vm.AllRows.Count + ")");
+                var grid = Find<DataGrid>(win, g => g.Name == "PreviewGrid");
+                int amb = vm.VisibleRows.ToList().FindIndex(r => r.StatusText == "Ambiguous");
+                var row = grid?.ItemContainerGenerator.ContainerFromIndex(amb) as DataGridRow;
+                if (row != null) Click(row);
+                Pump(400);
+                Check(vm.HasCandidates, "selecting an ambiguous row offers its rooms");
+                var choices = Find<ItemsControl>(win, i => i.Name == "CandidateList");
+                var choice = choices == null ? null : Find<Button>(choices, b => true);
+                if (choice != null) Click(choice);
+                Pump(400);
+                Check(vm.AllRows.All(r => r.StatusText != "Ambiguous"), "a click on a room resolves the ambiguity");
+                var apply = Find<Button>(win, b => b.Name == "ApplyButton");
+                Check(apply != null && apply.IsEnabled, "Apply is enabled after Preview");
+                if (apply != null) Click(apply);
+                Pump(600);
+                Check(gw.Written.Count == 3, "Apply writes the previewed values (" + gw.Written.Count + ")");
+                Click(Find<Button>(win, b => b.Name == "CloseButton")); Pump(300);
+                Check(closed, "Close closes Room & Zone Data");
             }
             finally
             {
