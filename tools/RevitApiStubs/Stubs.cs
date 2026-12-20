@@ -121,6 +121,7 @@ namespace Autodesk.Revit.DB
     public class ViewCropRegionShapeManager : APIObject { public bool ShapeSet => throw X.N(); }
 
     public class Curve : APIObject { public XYZ GetEndPoint(int i) => throw X.N(); public XYZ Evaluate(double p, bool normalized) => throw X.N(); }
+    public class Mesh : APIObject { }
     public class LocationPoint : Location { public XYZ Point => throw X.N(); }
     public enum TagOrientation { Horizontal, Vertical, AnyModelDirection }
     public enum FamilySource { Family, Project }

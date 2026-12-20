@@ -5,6 +5,7 @@ using Autodesk.Revit.DB.DirectContext3D;
 using Autodesk.Revit.DB.ExternalService;
 using CausaFix.Conduits.Execution;
 using CausaFix.Conduits.Geometry;
+using Mesh = CausaFix.Conduits.Geometry.Mesh;
 
 namespace CausaFix.Revit.Conduits
 {
