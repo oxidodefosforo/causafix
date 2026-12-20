@@ -27,6 +27,8 @@ namespace CausaFix.Addin.Bootstrap
         public bool BrandLogo { get; set; }
         /// <summary>Large (32 px) or small (16 px, stacked) button.</summary>
         public bool Large { get; set; } = true;
+        /// <summary>When set, the button is a PulldownButton with these entries (CommandType of the parent is unused).</summary>
+        public List<CommandSpec> Items { get; set; }
     }
 
     /// <summary>

@@ -1,0 +1,115 @@
+{
+  "Format": 1,
+  "Kind": "ProjectSetup",
+  "Name": "Electrical GA - sample",
+  "Description": "",
+  "ModifiedUtc": "\/Date(1797724800000)\/",
+  "Defaults": {
+    "ViewType": "FloorPlan",
+    "Level": "Ground Floor",
+    "TitleBlock": "A1 Title Block : A1",
+    "CreationMode": "Auto",
+    "ViewportType": "Title w Line"
+  },
+  "Rows": [
+    {
+      "ViewName": "E-GF-LIGHTING",
+      "ViewTemplate": "E - Lighting",
+      "ScopeBox": "SB-GF",
+      "SheetName": "GROUND FLOOR - LIGHTING LAYOUT",
+      "SheetNumber": "E-0101",
+      "ViewType": "",
+      "Level": "",
+      "TitleBlock": "",
+      "SourceView": "",
+      "CreationMode": "",
+      "ViewportType": "",
+      "DetailNumber": "",
+      "ViewportX_mm": "",
+      "ViewportY_mm": "",
+      "RowId": ""
+    },
+    {
+      "ViewName": "E-GF-POWER",
+      "ViewTemplate": "E - Power",
+      "ScopeBox": "SB-GF",
+      "SheetName": "GROUND FLOOR - POWER LAYOUT",
+      "SheetNumber": "E-0201",
+      "ViewType": "",
+      "Level": "",
+      "TitleBlock": "",
+      "SourceView": "",
+      "CreationMode": "",
+      "ViewportType": "",
+      "DetailNumber": "",
+      "ViewportX_mm": "",
+      "ViewportY_mm": "",
+      "RowId": ""
+    },
+    {
+      "ViewName": "E-L01-LIGHTING",
+      "ViewTemplate": "E - Lighting",
+      "ScopeBox": "SB-L01",
+      "SheetName": "LEVEL 01 - LIGHTING LAYOUT",
+      "SheetNumber": "E-0102",
+      "ViewType": "",
+      "Level": "Level 01",
+      "TitleBlock": "",
+      "SourceView": "",
+      "CreationMode": "",
+      "ViewportType": "",
+      "DetailNumber": "",
+      "ViewportX_mm": "",
+      "ViewportY_mm": "",
+      "RowId": ""
+    },
+    {
+      "ViewName": "E-L01-POWER",
+      "ViewTemplate": "E - Power",
+      "ScopeBox": "SB-L01",
+      "SheetName": "LEVEL 01 - POWER LAYOUT",
+      "SheetNumber": "E-0202",
+      "ViewType": "",
+      "Level": "Level 01",
+      "TitleBlock": "",
+      "SourceView": "",
+      "CreationMode": "",
+      "ViewportType": "",
+      "DetailNumber": "",
+      "ViewportX_mm": "",
+      "ViewportY_mm": "",
+      "RowId": ""
+    },
+    {
+      "ViewName": "Lighting Fixture Schedule",
+      "ViewTemplate": "",
+      "ScopeBox": "",
+      "SheetName": "SCHEDULES",
+      "SheetNumber": "E-0901",
+      "ViewType": "",
+      "Level": "",
+      "TitleBlock": "",
+      "SourceView": "",
+      "CreationMode": "",
+      "ViewportType": "",
+      "DetailNumber": "",
+      "ViewportX_mm": "120",
+      "ViewportY_mm": "450",
+      "RowId": ""
+    }
+  ],
+  "Remaps": [
+    {
+      "Kind": "ViewTemplate",
+      "From": "ELEC LIGHTING",
+      "To": "E - Lighting"
+    }
+  ],
+  "Placement": {
+    "MarginLeftMm": 25,
+    "MarginRightMm": 15,
+    "MarginTopMm": 15,
+    "MarginBottomMm": 15,
+    "TitleStripRightMm": 180
+  }
+}

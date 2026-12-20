@@ -9,7 +9,7 @@ using CausaFix.ExcelLink;
 namespace CausaFix.Addin.Shared
 {
     /// <summary>WPF implementation of the dialogs the view models request.</summary>
-    public sealed class WpfDialogs : IDialogService, CausaFix.ProjectSetup.Execution.ISetupDialogs, CausaFix.ProjectCleanup.ViewModels.ICleanupDialogs
+    public sealed class WpfDialogs : IDialogService, CausaFix.ProjectSetup.Execution.ISetupDialogs, CausaFix.ProjectCleanup.ViewModels.ICleanupDialogs, CausaFix.ProjectSetup.Table.ITableDialogs
     {
         private readonly Window _owner;
 
@@ -57,6 +57,20 @@ namespace CausaFix.Addin.Shared
             var d = new Microsoft.Win32.SaveFileDialog { Title = "Export profile", Filter = "CausaFixIt profile (*.json)|*.json", FileName = suggestedName, DefaultExt = ".json" };
             return Ask(d) == true ? d.FileName : null;
         }
+
+        public string PickOpen(string title, string filter)
+        {
+            var d = new Microsoft.Win32.OpenFileDialog { Title = title, Filter = filter, CheckFileExists = true };
+            return Ask(d) == true ? d.FileName : null;
+        }
+
+        public string PickSave(string title, string filter, string suggestedName)
+        {
+            var d = new Microsoft.Win32.SaveFileDialog { Title = title, Filter = filter, FileName = suggestedName, AddExtension = true, OverwritePrompt = true, InitialDirectory = ValidFolder(null) };
+            return Ask(d) == true ? d.FileName : null;
+        }
+
+        int CausaFix.ProjectSetup.Table.ITableDialogs.Choose(string title, string message, params string[] options) => Choose(title, message, (IList<string>)options);
 
         public bool Confirm(string title, string message)
             => Show(message, title, MessageBoxButton.OKCancel, MessageBoxImage.Question) == MessageBoxResult.OK;

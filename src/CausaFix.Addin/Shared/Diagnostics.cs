@@ -313,6 +313,10 @@ namespace CausaFix.Addin.Shared
     public static class ToolLauncher
     {
         public static Result Open(string tool, ExternalCommandData data, ref string message, Func<Action<string>, Window> create, Action<Window> initialize)
+            => Open(tool, data.Application, ref message, create, initialize);
+
+        /// <summary>Same, from an API callback that has a UIApplication but no command data (a tool opening another one).</summary>
+        public static Result Open(string tool, UIApplication uiApp, ref string message, Func<Action<string>, Window> create, Action<Window> initialize)
         {
             Window window = null;
             string step = "command entry";
@@ -324,7 +328,7 @@ namespace CausaFix.Addin.Shared
                 foreach (var w in Diagnostics.AssemblyWarnings()) Services.Log.Warn(tool + ": " + w);
                 window = create(mark);
                 mark("showing the window");
-                Services.SetOwner(window, data.Application);
+                Services.SetOwner(window, uiApp);
                 window.Show();
                 mark("window shown; loading data from the model");
                 var w2 = window;

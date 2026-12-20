@@ -146,7 +146,7 @@ namespace Autodesk.Revit.DB
     public enum CategoryType { Invalid, Model, Annotation, Internal, AnalyticalModel }
     public enum GraphicsStyleType { Projection, Cut }
     public enum BuiltInCategory { INVALID = -1, OST_TitleBlocks = -2000280, OST_VolumeOfInterest = -2006000, OST_Viewports = -2000510, OST_Rooms = -2000160, OST_MEPSpaces = -2003600, OST_Areas = -2003200, OST_Sheets = -2003100, OST_Views = -2000279, OST_Lines = -2000051, OST_ProjectInformation = -2003101, OST_KeynoteTags = -2005004, OST_Materials = -2000700, OST_PlanRegion = -2000191 }
-    public enum BuiltInParameter { INVALID = -1, VIEW_SCALE_PULLDOWN_METRIC = -1005150, VIEW_SCALE = -1005151, VIEW_DISCIPLINE = -1005152, VIEWER_VOLUME_OF_INTEREST_CROP = -1005153, VIEWER_CROP_REGION = -1005154, SHEET_WIDTH = -1005155, SHEET_HEIGHT = -1005156, VIEW_DESCRIPTION = -1005157, ALL_MODEL_MARK = -1001203, ELEM_TYPE_PARAM = -1002052, ELEM_FAMILY_AND_TYPE_PARAM = -1002051, ELEM_FAMILY_PARAM = -1002053, SYMBOL_ID_PARAM = -1002050, KEY_VALUE = -1010106, KEY_SOURCE_PARAM = -1010107, KEYNOTE_PARAM = -1002002, RBS_CONDUIT_DIAMETER_PARAM = -1140106, RBS_CONDUIT_OUTER_DIAM_PARAM = -1140105, ELEM_PARTITION_PARAM = -1002067, PHASE_CREATED = -1012101, LEVEL_IS_BUILDING_STORY = -1007111, PLAN_VIEW_RANGE = -1007339 }
+    public enum BuiltInParameter { INVALID = -1, VIEW_SCALE_PULLDOWN_METRIC = -1005150, VIEW_SCALE = -1005151, VIEW_DISCIPLINE = -1005152, VIEWER_VOLUME_OF_INTEREST_CROP = -1005153, VIEWER_CROP_REGION = -1005154, SHEET_WIDTH = -1005155, SHEET_HEIGHT = -1005156, VIEW_DESCRIPTION = -1005157, ALL_MODEL_MARK = -1001203, ELEM_TYPE_PARAM = -1002052, ELEM_FAMILY_AND_TYPE_PARAM = -1002051, ELEM_FAMILY_PARAM = -1002053, SYMBOL_ID_PARAM = -1002050, KEY_VALUE = -1010106, KEY_SOURCE_PARAM = -1010107, KEYNOTE_PARAM = -1002002, RBS_CONDUIT_DIAMETER_PARAM = -1140106, RBS_CONDUIT_OUTER_DIAM_PARAM = -1140105, ELEM_PARTITION_PARAM = -1002067, PHASE_CREATED = -1012101, LEVEL_IS_BUILDING_STORY = -1007111, PLAN_VIEW_RANGE = -1007339, VIEWPORT_DETAIL_NUMBER = -1005158 }
     public enum ViewType { Undefined, FloorPlan, CeilingPlan, Elevation, ThreeD, Schedule, DrawingSheet, ProjectBrowser, Report, DraftingView, Legend, SystemBrowser, EngineeringPlan, AreaPlan, Section, Detail, CostReport, LoadsReport, PresureLossReport, ColumnSchedule, PanelSchedule, Walkthrough, Rendering, SystemsAnalysisReport, Internal }
     public enum TemporaryViewMode { RevealHiddenElements, TemporaryHideIsolate, WorksharingDisplay, RevealConstraints, TemporaryViewProperties }
     public enum CheckoutStatus { OwnedByCurrentUser, OwnedByOtherUser, NotOwned }
@@ -522,6 +522,8 @@ namespace Autodesk.Revit.DB
     {
         public ElementId ScheduleId => throw X.N();
         public bool IsTitleblockRevisionSchedule => throw X.N();
+        public static ScheduleSheetInstance Create(Document document, ElementId viewSheetId, ElementId scheduleId, XYZ origin) => throw X.N();
+        public XYZ Point { get => throw X.N(); set => throw X.N(); }
     }
 
     public class RevitLinkInstance : Instance

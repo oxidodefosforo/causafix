@@ -62,6 +62,30 @@ namespace CausaFix.Addin.Bootstrap
                 var small = new List<PushButtonData>();
                 foreach (var spec in module.Commands)
                 {
+                    if (spec.Items != null && spec.Items.Count > 0)
+                    {
+                        var pd = new PulldownButtonData(spec.Name, spec.Text)
+                        {
+                            ToolTip = spec.Tooltip,
+                            LongDescription = spec.LongDescription,
+                            LargeImage = Icons.Create(spec.IconGlyph, spec.IconColor, 32),
+                            Image = Icons.Create(spec.IconGlyph, spec.IconColor, 16)
+                        };
+                        var pulldown = (PulldownButton)panel.AddItem(pd);
+                        foreach (var item in spec.Items)
+                        {
+                            var child = new PushButtonData(item.Name, item.Text, assemblyPath, item.CommandType.FullName)
+                            {
+                                ToolTip = item.Tooltip,
+                                LongDescription = item.LongDescription,
+                                LargeImage = Icons.Create(item.IconGlyph ?? spec.IconGlyph, item.IconColor ?? spec.IconColor, 32),
+                                Image = Icons.Create(item.IconGlyph ?? spec.IconGlyph, item.IconColor ?? spec.IconColor, 16)
+                            };
+                            if (item.AvailabilityType != null) child.AvailabilityClassName = item.AvailabilityType.FullName;
+                            pulldown.AddPushButton(child);
+                        }
+                        continue;
+                    }
                     var data = new PushButtonData(spec.Name, spec.Text, assemblyPath, spec.CommandType.FullName)
                     {
                         ToolTip = spec.Tooltip,

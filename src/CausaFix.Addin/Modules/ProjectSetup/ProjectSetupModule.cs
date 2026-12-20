@@ -22,14 +22,27 @@ namespace CausaFix.Addin.Modules.ProjectSetup
         {
             new CommandSpec
             {
-                Name = "CausaFix.ProjectSetup",
+                Name = "CausaFix.ProjectSetup.Menu",
                 Text = "Project\nSetup",
-                Tooltip = "Create plan views per level with templates and names, create sheets, and place the views so a building reference lands on the same point of every sheet.",
-                LongDescription = "Levels → View Sets → Sheets (rules, Sheet Name, Views on Sheet) → Numbering → Placement (alignment, view titles) → Review → Run Setup. Everything is a draft until Run Setup; the run is atomic (one Undo).",
-                CommandType = typeof(ProjectSetupCommand),
-                AvailabilityType = typeof(ProjectDocumentAvailability),
+                Tooltip = "Create or update views and sheets from a table: from an Excel workbook or from a saved profile. Both open the same review window.",
+                LongDescription = "From Excel…: download the template (with this project's lists), fill it, validate, preview and apply. From Profile…: the same table saved as a reusable JSON profile. Rows are Create / Update / Reuse / Skip / Error; missing templates, scope boxes, levels or title blocks can be remapped before applying. Re-importing never duplicates views or sheets.",
                 IconGlyph = "PS",
-                IconColor = "#5B4B8A"
+                IconColor = "#5B4B8A",
+                Items = new List<CommandSpec>
+                {
+                    new CommandSpec
+                    {
+                        Name = "CausaFix.ProjectSetup.FromExcel", Text = "From Excel...",
+                        Tooltip = "Views and sheets from an Excel workbook: Download Template, Export Project Lists, Browse, Validate, Preview, Apply.",
+                        CommandType = typeof(ProjectSetupFromExcelCommand), AvailabilityType = typeof(ProjectDocumentAvailability), IconGlyph = "XL", IconColor = "#217346"
+                    },
+                    new CommandSpec
+                    {
+                        Name = "CausaFix.ProjectSetup.FromProfile", Text = "From Profile...",
+                        Tooltip = "Views and sheets from a saved profile: create, edit, duplicate, rename, import or export profiles, remap resources, preview and apply.",
+                        CommandType = typeof(ProjectSetupFromProfileCommand), AvailabilityType = typeof(ProjectDocumentAvailability), IconGlyph = "PR", IconColor = "#5B4B8A"
+                    }
+                }
             }
         };
     }
@@ -43,6 +56,10 @@ namespace CausaFix.Addin.Modules.ProjectSetup
         public static string ProfilesFolder => Path.Combine(Core.Settings.SettingsStore.DefaultRoot, "ProjectSetup", "Profiles");
 
         public Result Execute(ExternalCommandData commandData, ref string message, Autodesk.Revit.DB.ElementSet elements)
+            => Open(commandData.Application, ref message);
+
+        /// <summary>Opens (or brings forward) the rule-based Project Setup; also called from the table window's "Open Rule Builder…".</summary>
+        public static Result Open(UIApplication uiApp, ref string message)
         {
             if (_window != null)
             {
@@ -52,7 +69,7 @@ namespace CausaFix.Addin.Modules.ProjectSetup
             }
             ProjectSetupService service = null;
             RevitDispatcher dispatcher = null;
-            var result = ToolLauncher.Open("Project Setup", commandData, ref message, step =>
+            var result = ToolLauncher.Open("Project Setup", uiApp, ref message, step =>
             {
                 SetupCatalogReader.Trace = m => Services.Log.Info("Project Setup " + m);
                 step("creating the API dispatcher (ExternalEvent)");
@@ -65,7 +82,7 @@ namespace CausaFix.Addin.Modules.ProjectSetup
                 window.DataContext = vm;
                 Diagnostics.RegisterWindow(window, "CausaFix.Addin.Modules.ProjectSetup", "CausaFix.ProjectSetup.");
 
-                string title = commandData.Application.ActiveUIDocument?.Document?.Title ?? string.Empty;
+                string title = uiApp.ActiveUIDocument?.Document?.Title ?? string.Empty;
                 Action<string> onClosing = null;
                 onClosing = closing =>
                 {

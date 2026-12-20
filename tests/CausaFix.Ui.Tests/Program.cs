@@ -61,6 +61,7 @@ namespace CausaFix.Ui.Tests
                 ViewRangeVisualizerWindowShowsAndKeepsState();
                 ConduitModelingWindowPairsAndPreviews();
                 ConnectConduitsPanelWorks();
+                TableSetupWindowValidatesRemapsAndApplies();
             }
             catch (Exception ex) { Fail("exception: " + ex); }
             Print();
@@ -377,6 +378,52 @@ namespace CausaFix.Ui.Tests
                 Check(closed, "Close closes the panel");
             }
             finally { if (!closed) { win.ForceClose = true; win.Close(); Pump(100); } }
+        }
+
+        private static void TableSetupWindowValidatesRemapsAndApplies()
+        {
+            Step("project setup table: open");
+            string dir = Path.Combine(Path.GetTempPath(), "cf-ui-t-" + Guid.NewGuid().ToString("N"));
+            var gw = new CausaFix.Core.Tests.FakeTableGateway { Catalog = CausaFix.Core.Tests.TableData.Catalog() };
+            var vm = new CausaFix.ProjectSetup.Table.TableSetupViewModel(gw, new CausaFix.Core.Tests.FakeTableDialogs { PromptAnswer = "UI profile" }, dir, CausaFix.ProjectSetup.Table.SetupSource.Profile);
+            var win = new CausaFix.Addin.Modules.ProjectSetup.TableSetupWindow { DataContext = vm, WindowStartupLocation = WindowStartupLocation.Manual, Left = 0, Top = 0, Topmost = true };
+            CausaFix.Addin.Shared.Diagnostics.FitToScreen(win);
+            bool closed = false;
+            win.Closed += (s, e) => closed = true;
+            win.Show(); win.Activate(); win.Initialize(); Pump(600);
+            try
+            {
+                Check(win.ActualWidth <= SystemParameters.WorkArea.Width + 1 && win.ActualHeight <= SystemParameters.WorkArea.Height + 1, "the window fits the screen");
+                EnglishAndNotClipped(win, "Project Setup table");
+                vm.Rows.Add(CausaFix.Core.Tests.TableData.Row("E-GF-LIGHTING", "0101", tpl: "ELEC LIGHTING"));
+                vm.Rows.Add(CausaFix.Core.Tests.TableData.Row("E-GF-POWER", "0102", tpl: "E - Power"));
+                Click(Find<Button>(win, b => b.Name == "ValidateButton")); Pump(600);
+                Check(vm.Plan != null && vm.Plan.Rows.Count == 2, "Validate builds the plan");
+                Check(vm.Remaps.Count == 1, "the missing template is listed for remapping");
+                Check(Find<TabControl>(win, t => t.Name == "Tabs")?.SelectedItem is TabItem ti1 && ti1.Name == "RemapTab", "the Remap tab is shown when something is missing");
+                var apply = Find<Button>(win, b => b.Name == "ApplyButton");
+                Check(apply != null && apply.IsEnabled, "Apply is enabled: the valid row can be applied while the other has an error");
+                vm.Remaps[0].To = "E - Lighting";
+                Pump(200);
+                var remap = Find<Button>(win, b => b.Name == "ApplyRemapsButton");
+                Check(remap != null && remap.IsEnabled, "Apply Remaps enabled once a replacement is chosen");
+                if (remap != null) Click(remap);
+                Pump(600);
+                Check(vm.Plan.Count(CausaFix.ProjectSetup.Table.RowStatus.Create) == 2, "after the remap both rows are Create");
+                Check(Find<TabControl>(win, t => t.Name == "Tabs")?.SelectedItem is TabItem ti2 && ti2.Name == "PreviewTab", "the Preview tab is shown");
+                Check(vm.Plan.Rows[0].Row.SheetNumber == "0101", "sheet number keeps its leading zero");
+                Click(Find<Button>(win, b => b.Name == "ApplyButton")); Pump(600);
+                Check(gw.Applied == 1, "Apply sends the plan once");
+                Click(Find<Button>(win, b => b.Name == "SaveProfileButton")); Pump(300);
+                Check(vm.Profiles.Contains("UI profile"), "Save stores the profile");
+                Click(Find<Button>(win, b => b.Name == "CloseButton")); Pump(300);
+                Check(closed, "Close closes the window");
+            }
+            finally
+            {
+                if (!closed) { win.ForceClose = true; win.Close(); Pump(100); }
+                try { Directory.Delete(dir, true); } catch (Exception) { }
+            }
         }
 
         // ------------------------------------------------------------------ View Range Visualizer window
