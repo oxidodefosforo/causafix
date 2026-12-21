@@ -60,6 +60,7 @@ namespace CausaFix.Ui.Tests
                 ExcelLinkWindowOpens();
                 ViewRangeVisualizerWindowShowsAndKeepsState();
                 ConduitModelingWindowPairsAndPreviews();
+                RibbonPicturesAreEmbedded();
                 ConnectConduitsPanelWorks();
                 TableSetupWindowValidatesRemapsAndApplies();
                 RoomZoneWindowPreviewsAndApplies();
@@ -478,6 +479,18 @@ namespace CausaFix.Ui.Tests
                 if (!closed) { win.ForceClose = true; win.Close(); Pump(100); }
                 try { Directory.Delete(dir, true); } catch (Exception) { }
             }
+        }
+
+        private static void RibbonPicturesAreEmbedded()
+        {
+            Step("ribbon pictograms");
+            // The keys used by the CommandSpecs (IconImage); the modules are not instantiated here (they need the Revit API).
+            foreach (var key in new[] { "RoomZone", "ProjectSetup", "FromProfile", "ProjectCleanup", "KeynoteManager", "ViewRange", "ConnectConduits", "BatchConnect" })
+                foreach (int size in new[] { 16, 32 })
+                {
+                    var img = CausaFix.Addin.Shared.Icons.Picture(key, size) as System.Windows.Media.Imaging.BitmapSource;
+                    Check(img != null && img.PixelWidth == size, key + ": " + size + " px pictogram embedded");
+                }
         }
 
         // ------------------------------------------------------------------ View Range Visualizer window

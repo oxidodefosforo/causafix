@@ -88,6 +88,30 @@ namespace CausaFix.Addin.Shared
             catch (Exception) { return null; }
         }
 
+        /// <summary>The tool pictogram (embedded PNG) or, when there is none, the letter tile.</summary>
+        public static ImageSource For(string image, string glyph, string color, int size)
+            => Picture(image, size) ?? Create(glyph, color, size);
+
+        public static ImageSource Picture(string key, int size)
+        {
+            if (string.IsNullOrEmpty(key)) return null;
+            try
+            {
+                using (var s = typeof(Icons).Assembly.GetManifestResourceStream("CausaFixIt.Icons." + key + (size <= 16 ? "16" : "32") + ".png"))
+                {
+                    if (s == null) return null;
+                    var bmp = new BitmapImage();
+                    bmp.BeginInit();
+                    bmp.CacheOption = BitmapCacheOption.OnLoad;
+                    bmp.StreamSource = s;
+                    bmp.EndInit();
+                    bmp.Freeze();
+                    return bmp;
+                }
+            }
+            catch (Exception) { return null; }
+        }
+
         public static ImageSource Create(string glyph, string color, int size)
         {
             var visual = new DrawingVisual();

@@ -12,7 +12,7 @@ CausaFix separa el arranque/ribbon, los servicios compartidos y cada herramienta
 | `CausaFix.ProjectSetup` | Lógica de Project Setup: configuración, nombres, plan, alineación, perfiles, view models | Core |
 | `CausaFix.Addin` | `App` (IExternalApplication), `ModuleRegistry`, servicios WPF compartidos, vistas de cada módulo | todos |
 
-Servicios compartidos que un módulo puede usar (`CausaFix.Addin.Shared`): `Services.Paths`, `Services.Log`, `Services.LoadSettings()`, `Services.SetOwner(window, app)`, `WpfDialogs`, `Icons.Create(...)`, `Theme.xaml`, y `RevitDispatcher` + `RevitSession` (en `CausaFix.Revit`) para ventanas no modales.
+Servicios compartidos que un módulo puede usar (`CausaFix.Addin.Shared`): `Services.Paths`, `Services.Log`, `Services.LoadSettings()`, `Services.SetOwner(window, app)`, `WpfDialogs`, `Icons.For(...)` / `Icons.Create(...)`, `Theme.xaml`, y `RevitDispatcher` + `RevitSession` (en `CausaFix.Revit`) para ventanas no modales.
 
 ## Ejemplos reales: Project Setup y Project Cleanup
 
@@ -55,7 +55,8 @@ namespace CausaFix.Addin.Modules.ViewAudit
                 Tooltip = "Counts views without a sheet.",
                 CommandType = typeof(ViewAuditCommand),
                 AvailabilityType = typeof(ProjectDocumentAvailability),
-                IconGlyph = "VA",
+                IconImage = "ViewAudit",   // Assets/Icons/ViewAudit16.png + ViewAudit32.png
+                IconGlyph = "VA",          // fallback only
                 IconColor = "#5B4B8A"
             }
         };
@@ -104,3 +105,15 @@ Si la herramienta abre una ventana que sigue abierta mientras se trabaja en Revi
 - Divide trabajos largos en varias llamadas (etapas) para mostrar progreso y permitir cancelar; nunca dejes una transacción abierta entre llamadas.
 - Abre las ventanas de confirmación que deban aplicar cambios como **no modales** (un diálogo modal bloquea el bucle de mensajes que Revit usa para los ExternalEvent).
 - Libera el dispatcher (`Dispose`) al cerrar la ventana.
+
+
+## Ícono de la cinta (obligatorio para cada herramienta nueva)
+
+Cada herramienta lleva un **pictograma que explique lo que hace sin leer el texto** (Excel Link es la única excepción y conserva las letras «XL»):
+
+- Fondo: baldosa redondeada del color de la herramienta. Dibujo: blanco. Lo importante: ámbar `#F2B53A`.
+- Versión 16 px: trazos más gruesos y sin detalles finos.
+- El origen está en `tools/icons/make_icons.py`. Añade allí el dibujo (función `icons()` o `sub_icons()` para entradas de un desplegable) y su clave en `KEYS`.
+- Ejecuta `python tools/icons/make_icons.py --preview`. Escribe `Assets/Icons/<Key>16.png` y `<Key>32.png`, más vistas previas en `tools/icons/preview/`. Esa carpeta de vistas previas no se sube al repositorio.
+- En el `CommandSpec`, pon `IconImage = "<Key>"`. `IconGlyph`/`IconColor` quedan como respaldo.
+- Añade la clave a la comprobación `RibbonPicturesAreEmbedded` de `tests/CausaFix.Ui.Tests`.

@@ -30,6 +30,7 @@ namespace CausaFix.Addin.Modules.Keynotes
                 LongDescription = "Editor for the model's keynote file (Revit's native TXT format): groups and subgroups, new keynotes, text edits, key changes that update model references, import and export, search and filters, and usage in the project. Saves the file safely (backup and detection of external changes) and reloads the table in Revit, verifying what was loaded. It does not save or sync the model.",
                 CommandType = typeof(KeynoteManagerCommand),
                 AvailabilityType = typeof(ProjectDocumentAvailability),
+                IconImage = "KeynoteManager",
                 IconGlyph = "KN",
                 IconColor = "#6A4C93"
             }

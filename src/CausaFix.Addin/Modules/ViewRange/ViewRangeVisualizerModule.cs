@@ -26,6 +26,7 @@ namespace CausaFix.Addin.Modules.ViewRange
                 LongDescription = "Reads the View Range of a floor, ceiling, structural or area plan and draws its four planes as coloured, transparent surfaces in the 3D views of the model. The display is temporary: no elements are added to the model and nothing is saved in the RVT. It stays for the Revit session while you switch views or close the window, until Reset. It never changes the View Range.",
                 CommandType = typeof(ViewRangeVisualizerCommand),
                 AvailabilityType = typeof(ProjectDocumentAvailability),
+                IconImage = "ViewRange",
                 IconGlyph = "VR",
                 IconColor = "#1F7A3A"
             }

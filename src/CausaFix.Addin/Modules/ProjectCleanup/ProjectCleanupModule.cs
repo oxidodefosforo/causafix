@@ -27,6 +27,7 @@ namespace CausaFix.Addin.Modules.ProjectCleanup
                 LongDescription = "Analyzes the views, sheets, schedules, legends and panel schedules of the active document, protects the active view and what it needs (primary view, content of the active sheet), shows a review and deletes the rest in a single operation (one Undo). Templates, levels, grids, model elements, families, links, panels and circuits are not touched, and the model is not saved.",
                 CommandType = typeof(ProjectCleanupCommand),
                 AvailabilityType = typeof(ProjectDocumentAvailability),
+                IconImage = "ProjectCleanup",
                 IconGlyph = "PC",
                 IconColor = "#B03A2E"
             }

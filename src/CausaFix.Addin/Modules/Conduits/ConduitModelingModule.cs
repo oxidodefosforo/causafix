@@ -26,14 +26,14 @@ namespace CausaFix.Addin.Modules.Conduits
                 Name = "CausaFix.ConnectConduits", Text = "Connect\nConduits",
                 Tooltip = "Pick Start → Pick End → choose a route → Connect. One conduit pair, native conduits and elbows, one Undo step.",
                 LongDescription = "Routes: Auto, Straight, 90° Elbow, Offset, Rolling Offset, Kick 90, 3-Point Saddle and 4-Point Saddle. The planned route is drawn in the Revit view before you connect.",
-                CommandType = typeof(ConnectConduitsCommand), AvailabilityType = typeof(ProjectDocumentAvailability), IconGlyph = "CC", IconColor = "#B5541B"
+                CommandType = typeof(ConnectConduitsCommand), AvailabilityType = typeof(ProjectDocumentAvailability), IconImage = "ConnectConduits", IconGlyph = "CC", IconColor = "#B5541B"
             },
             new CommandSpec
             {
                 Name = "CausaFix.ConduitBatchConnect", Text = "Batch Connect\n(Advanced)",
                 Tooltip = "Advanced: connect two whole groups of conduit ends (racks, banks) with pairing, profile and 3D preview.",
                 LongDescription = "For racks and duct banks: select the source and target conduits, set the first pair, review the predicted pairs, then create all routes in one Undo step.",
-                CommandType = typeof(ConduitBatchConnectCommand), AvailabilityType = typeof(ProjectDocumentAvailability), IconGlyph = "BC", IconColor = "#7A4A2A"
+                CommandType = typeof(ConduitBatchConnectCommand), AvailabilityType = typeof(ProjectDocumentAvailability), IconImage = "BatchConnect", IconGlyph = "BC", IconColor = "#7A4A2A"
             },
         };
     }

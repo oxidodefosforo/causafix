@@ -68,8 +68,8 @@ namespace CausaFix.Addin.Bootstrap
                         {
                             ToolTip = spec.Tooltip,
                             LongDescription = spec.LongDescription,
-                            LargeImage = Icons.Create(spec.IconGlyph, spec.IconColor, 32),
-                            Image = Icons.Create(spec.IconGlyph, spec.IconColor, 16)
+                            LargeImage = Icons.For(spec.IconImage, spec.IconGlyph, spec.IconColor, 32),
+                            Image = Icons.For(spec.IconImage, spec.IconGlyph, spec.IconColor, 16)
                         };
                         var pulldown = (PulldownButton)panel.AddItem(pd);
                         foreach (var item in spec.Items)
@@ -78,8 +78,8 @@ namespace CausaFix.Addin.Bootstrap
                             {
                                 ToolTip = item.Tooltip,
                                 LongDescription = item.LongDescription,
-                                LargeImage = Icons.Create(item.IconGlyph ?? spec.IconGlyph, item.IconColor ?? spec.IconColor, 32),
-                                Image = Icons.Create(item.IconGlyph ?? spec.IconGlyph, item.IconColor ?? spec.IconColor, 16)
+                                LargeImage = Icons.For(item.IconImage, item.IconGlyph ?? spec.IconGlyph, item.IconColor ?? spec.IconColor, 32),
+                                Image = Icons.For(item.IconImage, item.IconGlyph ?? spec.IconGlyph, item.IconColor ?? spec.IconColor, 16)
                             };
                             if (item.AvailabilityType != null) child.AvailabilityClassName = item.AvailabilityType.FullName;
                             pulldown.AddPushButton(child);
@@ -90,8 +90,8 @@ namespace CausaFix.Addin.Bootstrap
                     {
                         ToolTip = spec.Tooltip,
                         LongDescription = spec.LongDescription,
-                        LargeImage = (spec.BrandLogo ? Icons.Logo(32) : null) ?? Icons.Create(spec.IconGlyph, spec.IconColor, 32),
-                        Image = (spec.BrandLogo ? Icons.Logo(16) : null) ?? Icons.Create(spec.IconGlyph, spec.IconColor, 16)
+                        LargeImage = (spec.BrandLogo ? Icons.Logo(32) : null) ?? Icons.For(spec.IconImage, spec.IconGlyph, spec.IconColor, 32),
+                        Image = (spec.BrandLogo ? Icons.Logo(16) : null) ?? Icons.For(spec.IconImage, spec.IconGlyph, spec.IconColor, 16)
                     };
                     if (spec.AvailabilityType != null) data.AvailabilityClassName = spec.AvailabilityType.FullName;
                     if (spec.Large) panel.AddItem(data);

@@ -26,7 +26,7 @@ namespace CausaFix.Addin.Modules.RoomZone
                 Name = "CausaFix.RoomZoneData", Text = "Room & Zone\nData",
                 Tooltip = "Write Room / Space numbers, names, any of their parameters and MEP Zones into the elements inside them (host model and links), then tag and schedule them.",
                 LongDescription = "Data Mapping: source parameter → target categories → destination parameter, Fill empty only or Overwrite, preview before Apply. Tags: native tags of the written parameters. Schedules: native schedules grouped by room or zone. Settings are saved as RoomZoneData profiles.",
-                CommandType = typeof(RoomZoneCommand), AvailabilityType = typeof(ProjectDocumentAvailability), IconGlyph = "RZ", IconColor = "#2E7D5B"
+                CommandType = typeof(RoomZoneCommand), AvailabilityType = typeof(ProjectDocumentAvailability), IconImage = "RoomZone", IconGlyph = "RZ", IconColor = "#2E7D5B"
             }
         };
     }

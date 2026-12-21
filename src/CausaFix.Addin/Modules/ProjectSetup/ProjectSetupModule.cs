@@ -26,6 +26,7 @@ namespace CausaFix.Addin.Modules.ProjectSetup
                 Text = "Project\nSetup",
                 Tooltip = "Create or update views and sheets from a table: from an Excel workbook or from a saved profile. Both open the same review window.",
                 LongDescription = "From Excel…: download the template (with this project's lists), fill it, validate, preview and apply. From Profile…: the same table saved as a reusable JSON profile. Rows are Create / Update / Reuse / Skip / Error; missing templates, scope boxes, levels or title blocks can be remapped before applying. Re-importing never duplicates views or sheets.",
+                IconImage = "ProjectSetup",
                 IconGlyph = "PS",
                 IconColor = "#5B4B8A",
                 Items = new List<CommandSpec>
@@ -40,7 +41,7 @@ namespace CausaFix.Addin.Modules.ProjectSetup
                     {
                         Name = "CausaFix.ProjectSetup.FromProfile", Text = "From Profile...",
                         Tooltip = "Views and sheets from a saved profile: create, edit, duplicate, rename, import or export profiles, remap resources, preview and apply.",
-                        CommandType = typeof(ProjectSetupFromProfileCommand), AvailabilityType = typeof(ProjectDocumentAvailability), IconGlyph = "PR", IconColor = "#5B4B8A"
+                        CommandType = typeof(ProjectSetupFromProfileCommand), AvailabilityType = typeof(ProjectDocumentAvailability), IconImage = "FromProfile", IconGlyph = "PR", IconColor = "#5B4B8A"
                     }
                 }
             }
