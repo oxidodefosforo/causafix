@@ -20,6 +20,7 @@ namespace Autodesk.Revit.ApplicationServices
         public event EventHandler<Autodesk.Revit.DB.Events.DocumentChangedEventArgs> DocumentChanged { add { } remove { } }
         public event EventHandler<Autodesk.Revit.DB.Events.DocumentClosingEventArgs> DocumentClosing { add { } remove { } }
         public string VersionNumber => throw new NotImplementedException();
+        public Autodesk.Revit.DB.DocumentSet Documents => throw new NotImplementedException();
         public string VersionBuild => throw new NotImplementedException();
         public string SharedParametersFilename { get => throw new NotImplementedException(); set => throw new NotImplementedException(); }
         public Autodesk.Revit.DB.DefinitionFile OpenSharedParameterFile() => throw new NotImplementedException();
@@ -122,6 +123,17 @@ namespace Autodesk.Revit.DB
 
     public class Curve : APIObject { public XYZ GetEndPoint(int i) => throw X.N(); public XYZ Evaluate(double p, bool normalized) => throw X.N(); }
     public class Mesh : APIObject { }
+    public class DocumentSet : APIObject, IEnumerable { public IEnumerator GetEnumerator() => throw X.N(); }
+    public class OverrideGraphicSettings : APIObject
+    {
+        public static int InvalidPenNumber => throw X.N();
+        public bool Halftone => throw X.N();
+        public int ProjectionLineWeight => throw X.N();
+        public Color ProjectionLineColor => throw X.N();
+        public OverrideGraphicSettings SetHalftone(bool h) => throw X.N();
+        public OverrideGraphicSettings SetProjectionLineWeight(int w) => throw X.N();
+        public OverrideGraphicSettings SetProjectionLineColor(Color c) => throw X.N();
+    }
     public class LocationPoint : Location { public XYZ Point => throw X.N(); }
     public enum TagOrientation { Horizontal, Vertical, AnyModelDirection }
     public enum FamilySource { Family, Project }
@@ -225,6 +237,8 @@ namespace Autodesk.Revit.DB
 
     public class Color : APIObject
     {
+        public Color(byte r, byte g, byte b) { }
+        public static Color InvalidColorValue => throw X.N();
         public bool IsValid => throw X.N();
         public byte Red => throw X.N();
         public byte Green => throw X.N();
@@ -462,6 +476,12 @@ namespace Autodesk.Revit.DB
         public ICollection<ElementId> GetTemplateParameterIds() => throw X.N();
         public ICollection<ElementId> GetNonControlledTemplateParameterIds() => throw X.N();
         public ElementId GetPrimaryViewId() => throw X.N();
+        public bool IsTemporaryViewPropertiesModeEnabled() => throw X.N();
+        public bool CanCategoryBeHidden(ElementId id) => throw X.N();
+        public bool GetCategoryHidden(ElementId id) => throw X.N();
+        public void SetCategoryHidden(ElementId id, bool hide) => throw X.N();
+        public OverrideGraphicSettings GetCategoryOverrides(ElementId id) => throw X.N();
+        public void SetCategoryOverrides(ElementId id, OverrideGraphicSettings o) => throw X.N();
         public bool CanViewBeDuplicated(ViewDuplicateOption o) => throw X.N();
         public ElementId Duplicate(ViewDuplicateOption o) => throw X.N();
         public bool CropBoxActive { get => throw X.N(); set => throw X.N(); }

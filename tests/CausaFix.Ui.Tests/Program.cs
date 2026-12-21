@@ -61,6 +61,8 @@ namespace CausaFix.Ui.Tests
                 ViewRangeVisualizerWindowShowsAndKeepsState();
                 ConduitModelingWindowPairsAndPreviews();
                 RibbonPicturesAreEmbedded();
+                ShortcutManagerRecordsHeldKeys();
+                HeldKeyHookOnRealKeyboard();
                 ConnectConduitsPanelWorks();
                 TableSetupWindowValidatesRemapsAndApplies();
                 RoomZoneWindowPreviewsAndApplies();
@@ -491,6 +493,105 @@ namespace CausaFix.Ui.Tests
                     var img = CausaFix.Addin.Shared.Icons.Picture(key, size) as System.Windows.Media.Imaging.BitmapSource;
                     Check(img != null && img.PixelWidth == size, key + ": " + size + " px pictogram embedded");
                 }
+        }
+
+        private static void ShortcutManagerRecordsHeldKeys()
+        {
+            Step("shortcut manager: open");
+            string dir = Path.Combine(Path.GetTempPath(), "cf-ui-sm-" + Guid.NewGuid().ToString("N"));
+            var host = new CausaFix.Core.Tests.FakeShortcutHost();
+            var vm = new CausaFix.Shortcuts.ViewModels.ShortcutManagerViewModel(new CausaFix.Shortcuts.Settings.ShortcutSettingsStore(dir), host, new CausaFix.Core.Tests.FakeShortcutDialogs());
+            var win = new CausaFix.Addin.Modules.SmartShortcuts.ShortcutManagerWindow { DataContext = vm, WindowStartupLocation = WindowStartupLocation.Manual, Left = 0, Top = 0, Topmost = true };
+            CausaFix.Addin.Shared.Diagnostics.FitToScreen(win);
+            bool closed = false;
+            win.Closed += (s, e) => closed = true;
+            win.Show(); win.Activate(); Pump(500);
+            try
+            {
+                Check(win.ActualWidth <= SystemParameters.WorkArea.Width + 1 && win.ActualHeight <= SystemParameters.WorkArea.Height + 1, "Shortcut Manager fits the screen");
+                EnglishAndNotClipped(win, "Shortcut Manager");
+                Check(vm.VisibleActions.Count >= 10, "the actions are listed");
+                var tabs = Find<TabControl>(win, t => t.Name == "Tabs");
+                tabs.SelectedIndex = 2; Pump(400);
+                EnglishAndNotClipped(win, "Held-Key Combinations tab");
+                Click(Find<Button>(win, b => b.Name == "AddBindingButton"));
+                Click(Find<Button>(win, b => b.Name == "RecordButton"));
+                Check(vm.IsRecording, "Record Combination starts recording");
+                // overlapping presses with the real keyboard: 1 down, 3 down, 1 up, 3 up
+                Native.Key(0x31, false); Pump(60); Native.Key(0x33, false); Pump(60); Native.Key(0x31, true); Pump(60); Native.Key(0x33, true); Pump(300);
+                Check(vm.SelectedBinding != null && vm.SelectedBinding.KeysText == "1 + 3", "held 1 + 3 recorded (" + vm.SelectedBinding?.KeysText + ")");
+                Check(host.Ran.Count == 0, "recording ran nothing");
+                vm.SelectedBinding.Enabled = true;
+                Click(Find<Button>(win, b => b.Name == "TestButton"));
+                Check(vm.RecordText.Contains("Model Categories") && vm.RecordText.Contains("nothing ran"), "Test simulates without running: " + vm.RecordText);
+                Click(Find<Button>(win, b => b.Name == "SaveButton"));
+                Check(!vm.IsDirty, "Save stores the settings");
+                Click(Find<Button>(win, b => b.Name == "CloseButton")); Pump(300);
+                Check(closed, "Close closes Shortcut Manager");
+            }
+            finally
+            {
+                if (!closed) { win.ForceClose = true; win.Close(); Pump(100); }
+                try { Directory.Delete(dir, true); } catch (Exception) { }
+            }
+        }
+
+        /// <summary>
+        /// The real thread keyboard hook with real key input (SendInput). Eligibility is replaced by "the test button has
+        /// the focus" (the Revit rule needs Revit). Checks suppression, combination-once, release dispatch, no stray
+        /// digits and pass-through in a text box.
+        /// </summary>
+        private static void HeldKeyHookOnRealKeyboard()
+        {
+            Step("held-key hook: real keyboard");
+            var target = new Button { Content = "Canvas stand-in", Width = 200, Height = 40 };
+            var box = new TextBox { Width = 200 };
+            var panel = new StackPanel { Children = { target, box } };
+            var win = new Window { Title = "Held-key hook test", Content = panel, Width = 320, Height = 160, Left = 0, Top = 0, WindowStartupLocation = WindowStartupLocation.Manual, Topmost = true };
+            var seen = new List<string>();
+            win.PreviewKeyDown += (s, e) => { if (!e.IsRepeat) seen.Add(e.Key + "↓"); };
+            win.Show(); win.Activate(); Pump(300);
+            var handle = new System.Windows.Interop.WindowInteropHelper(win).Handle;
+            var hook = new CausaFix.Addin.Modules.SmartShortcuts.HeldKeyHook(handle, () => target.IsKeyboardFocused ? handle : IntPtr.Zero);
+            var fired = new List<string>();
+            hook.Fired += r => fired.Add(r.Target.Id);
+            var profile = new CausaFix.Shortcuts.Settings.HeldKeyProfile { Mode = CausaFix.Shortcuts.Input.KeyGroupMode.ManagedKeyGroup, ManagedKeys = new List<string> { "1", "2", "3", "4" } };
+            void Bind(string keys, string action) => profile.Bindings.Add(new CausaFix.Shortcuts.Settings.KeyBinding { Keys = CausaFix.Shortcuts.Input.KeyNames.Parse(keys), TargetId = action, Enabled = true });
+            Bind("1", CausaFix.Shortcuts.Actions.ActionCatalog.EditCurrentTemplate);
+            Bind("1 + 2", CausaFix.Shortcuts.Actions.ActionCatalog.TemplateModelCategories);
+            Bind("1 + 3", CausaFix.Shortcuts.Actions.ActionCatalog.TemplateFilters);
+            hook.Engine.Configure(CausaFix.Shortcuts.Settings.BindingValidator.Compile(profile, new CausaFix.Shortcuts.Settings.ShortcutSettings().Normalized()));
+            try
+            {
+                hook.Install();
+                Check(hook.Installed, "thread keyboard hook installed");
+                target.Focus(); Pump(200);
+                Native.Key(0x31, false); Pump(80); Native.Key(0x32, false); Pump(80); Native.Key(0x31, true); Pump(80); Native.Key(0x32, true); Pump(250);
+                Check(fired.SequenceEqual(new[] { CausaFix.Shortcuts.Actions.ActionCatalog.TemplateModelCategories }), "hold 1 + 2: only the combination fired, once (" + string.Join(",", fired) + ")");
+                Check(!seen.Any(k => k.StartsWith("D1") || k.StartsWith("D2")), "the digits never reached the window");
+                fired.Clear();
+                Native.Key(0x32, false); Pump(80); Native.Key(0x31, false); Pump(80); Native.Key(0x32, true); Pump(80); Native.Key(0x31, true); Pump(250);
+                Check(fired.SequenceEqual(new[] { CausaFix.Shortcuts.Actions.ActionCatalog.TemplateModelCategories }), "reverse order: same combination once");
+                fired.Clear();
+                Native.Key(0x31, false); Pump(600);   // held long enough for auto-repeat
+                Check(fired.Count == 0, "holding 1 alone runs nothing yet");
+                Native.Key(0x31, true); Pump(250);
+                Check(fired.SequenceEqual(new[] { CausaFix.Shortcuts.Actions.ActionCatalog.EditCurrentTemplate }), "releasing 1 runs its single once");
+                fired.Clear();
+                box.Focus(); Pump(200);
+                Key(0x31); Key(0x33);
+                Check(box.Text == "13", "in a text box digits are typed normally (" + box.Text + ")");
+                Check(fired.Count == 0, "nothing fired while typing");
+                hook.Paused = true; target.Focus(); Pump(150);
+                seen.Clear(); Key(0x31);
+                Check(seen.Contains("D1↓") && fired.Count == 0, "paused: keys reach the window, nothing fires");
+            }
+            finally
+            {
+                hook.Uninstall();
+                Check(!hook.Installed, "hook removed");
+                win.Close(); Pump(100);
+            }
         }
 
         // ------------------------------------------------------------------ View Range Visualizer window

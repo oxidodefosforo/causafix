@@ -9,7 +9,7 @@ using CausaFix.ExcelLink;
 namespace CausaFix.Addin.Shared
 {
     /// <summary>WPF implementation of the dialogs the view models request.</summary>
-    public sealed class WpfDialogs : IDialogService, CausaFix.ProjectSetup.Execution.ISetupDialogs, CausaFix.ProjectCleanup.ViewModels.ICleanupDialogs, CausaFix.ProjectSetup.Table.ITableDialogs, CausaFix.RoomZone.Execution.IRoomZoneDialogs
+    public sealed class WpfDialogs : IDialogService, CausaFix.ProjectSetup.Execution.ISetupDialogs, CausaFix.ProjectCleanup.ViewModels.ICleanupDialogs, CausaFix.ProjectSetup.Table.ITableDialogs, CausaFix.RoomZone.Execution.IRoomZoneDialogs, CausaFix.Shortcuts.ViewModels.IShortcutDialogs
     {
         private readonly Window _owner;
 

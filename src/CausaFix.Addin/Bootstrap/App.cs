@@ -22,6 +22,7 @@ namespace CausaFix.Addin.Bootstrap
                 Diagnostics.Install(app);
                 BuildRibbon(app);
                 Services.Log.Info("Ribbon created");
+                CausaFix.Addin.Modules.SmartShortcuts.ShortcutRuntime.Startup(app);
                 app.ControlledApplication.DocumentClosing += (s, e) =>
                 {
                     try { DocumentClosing?.Invoke(e.Document?.Title ?? string.Empty); }
@@ -40,6 +41,7 @@ namespace CausaFix.Addin.Bootstrap
         public Result OnShutdown(UIControlledApplication app)
         {
             Services.Log.Info("CausaFixIt shutting down");
+            CausaFix.Addin.Modules.SmartShortcuts.ShortcutRuntime.Shutdown();
             return Result.Succeeded;
         }
 
@@ -64,14 +66,13 @@ namespace CausaFix.Addin.Bootstrap
                 {
                     if (spec.Items != null && spec.Items.Count > 0)
                     {
-                        var pd = new PulldownButtonData(spec.Name, spec.Text)
-                        {
-                            ToolTip = spec.Tooltip,
-                            LongDescription = spec.LongDescription,
-                            LargeImage = Icons.For(spec.IconImage, spec.IconGlyph, spec.IconColor, 32),
-                            Image = Icons.For(spec.IconImage, spec.IconGlyph, spec.IconColor, 16)
-                        };
+                        PulldownButtonData pd = spec.Split ? new SplitButtonData(spec.Name, spec.Text) : new PulldownButtonData(spec.Name, spec.Text);
+                        pd.ToolTip = spec.Tooltip;
+                        pd.LongDescription = spec.LongDescription;
+                        pd.LargeImage = Icons.For(spec.IconImage, spec.IconGlyph, spec.IconColor, 32);
+                        pd.Image = Icons.For(spec.IconImage, spec.IconGlyph, spec.IconColor, 16);
                         var pulldown = (PulldownButton)panel.AddItem(pd);
+                        if (pulldown is SplitButton split) split.IsSynchronizedWithCurrentItem = false;
                         foreach (var item in spec.Items)
                         {
                             var child = new PushButtonData(item.Name, item.Text, assemblyPath, item.CommandType.FullName)

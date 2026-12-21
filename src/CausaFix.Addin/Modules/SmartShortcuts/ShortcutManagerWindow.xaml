@@ -1,0 +1,203 @@
+<Window x:Class="CausaFix.Addin.Modules.SmartShortcuts.ShortcutManagerWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="CausaFixIt · Shortcut Manager" Icon="/CausaFix.Addin;component/Assets/causafixit-32.png"
+        Width="1100" Height="720" MinWidth="900" MinHeight="560" ResizeMode="CanResizeWithGrip"
+        WindowStartupLocation="CenterScreen" UseLayoutRounding="True" TextOptions.TextFormattingMode="Display"
+        FontFamily="Segoe UI" FontSize="12" Background="#F7F9FA"
+        PreviewKeyDown="OnPreviewKeyDown" PreviewKeyUp="OnPreviewKeyUp">
+    <Window.Resources>
+        <ResourceDictionary>
+            <ResourceDictionary.MergedDictionaries>
+                <ResourceDictionary Source="/CausaFix.Addin;component/Shared/Theme.xaml" />
+            </ResourceDictionary.MergedDictionaries>
+            <Style TargetType="Button">
+                <Setter Property="Margin" Value="0,0,6,0" />
+                <Setter Property="Padding" Value="9,3" />
+                <Setter Property="MinWidth" Value="60" />
+            </Style>
+            <Style TargetType="TextBlock" x:Key="Label">
+                <Setter Property="VerticalAlignment" Value="Center" />
+                <Setter Property="Margin" Value="0,0,6,0" />
+            </Style>
+        </ResourceDictionary>
+    </Window.Resources>
+    <DockPanel>
+        <Border DockPanel.Dock="Top" Background="{StaticResource Slate}" Padding="10,6">
+            <DockPanel>
+                <Image Source="/CausaFix.Addin;component/Assets/causafixit-64.png" Width="22" Height="22" Margin="0,0,8,0" AutomationProperties.Name="CausaFixIt logo" />
+                <TextBlock Text="Smart Shortcuts — Shortcut Manager" Foreground="White" FontSize="14" FontWeight="SemiBold" VerticalAlignment="Center" />
+                <TextBlock Text="{Binding EngineStatus}" Foreground="#C9D3DC" VerticalAlignment="Center" Margin="16,0,0,0" TextTrimming="CharacterEllipsis" />
+            </DockPanel>
+        </Border>
+        <Border DockPanel.Dock="Bottom" Background="White" BorderBrush="{StaticResource Line}" BorderThickness="0,1,0,0" Padding="10,6">
+            <DockPanel>
+                <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
+                    <Button Content="Import..." Command="{Binding ImportCommand}" />
+                    <Button Content="Export..." Command="{Binding ExportCommand}" />
+                    <Button x:Name="SaveButton" Content="Save" Style="{StaticResource Primary}" Command="{Binding SaveCommand}" />
+                    <Button x:Name="CloseButton" Content="Close" IsCancel="True" Click="OnClose" Margin="0" />
+                </StackPanel>
+                <TextBlock Text="{Binding Status}" TextWrapping="Wrap" VerticalAlignment="Center" />
+            </DockPanel>
+        </Border>
+
+        <TabControl x:Name="Tabs" Margin="8">
+            <!-- ============================================================ ACTIONS -->
+            <TabItem Header="_Actions" x:Name="ActionsTab">
+                <DockPanel Margin="0,6,0,0">
+                    <DockPanel DockPanel.Dock="Top" Margin="0,0,0,6">
+                        <TextBlock Text="_Search" Style="{StaticResource Label}" />
+                        <TextBox x:Name="SearchBox" Width="240" Text="{Binding Search, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="Search actions" />
+                        <Button Content="Run" Command="{Binding RunActionCommand}" Margin="10,0,6,0" ToolTip="Run the selected action now (on the active view)" />
+                        <Button x:Name="CopyButton" Content="Copy KS Name" Command="{Binding CopyKsNameCommand}" ToolTip="Copy the exact name to search in Revit's Keyboard Shortcuts dialog" />
+                        <Button Content="Up" Command="{Binding MoveActionUpCommand}" />
+                        <Button Content="Down" Command="{Binding MoveActionDownCommand}" />
+                        <TextBlock />
+                    </DockPanel>
+                    <Border DockPanel.Dock="Bottom" Background="White" BorderBrush="{StaticResource Line}" BorderThickness="1" Padding="8" Margin="0,6,0,0">
+                        <StackPanel>
+                            <TextBlock Text="{Binding SelectedAction.KsName}" FontWeight="SemiBold" />
+                            <TextBlock Text="{Binding SelectedAction.Description}" TextWrapping="Wrap" />
+                            <TextBlock Text="{Binding SelectedAction.Limitation}" TextWrapping="Wrap" Foreground="{StaticResource Muted}" Margin="0,4,0,0" />
+                            <TextBlock Text="{Binding SelectedAction.KsHelp}" TextWrapping="Wrap" Margin="0,4,0,0" />
+                            <TextBlock TextWrapping="Wrap" Margin="0,4,0,0" Foreground="{StaticResource Muted}"
+                                       Text="Native keyboard shortcuts are assigned and checked for conflicts in Revit's KS dialog. CausaFixIt does not read or change them (Not inspected)." />
+                        </StackPanel>
+                    </Border>
+                    <DataGrid x:Name="ActionsGrid" ItemsSource="{Binding VisibleActions}" SelectedItem="{Binding SelectedAction}" AutoGenerateColumns="False" CanUserAddRows="False" CanUserDeleteRows="False"
+                              HeadersVisibility="Column" RowHeaderWidth="0" SelectionMode="Single" GridLinesVisibility="Horizontal" HorizontalGridLinesBrush="{StaticResource Line}">
+                        <DataGrid.Columns>
+                            <DataGridCheckBoxColumn Header="On" Binding="{Binding Enabled, UpdateSourceTrigger=PropertyChanged}" Width="36" />
+                            <DataGridTextColumn Header="Name (yours)" Binding="{Binding Label}" Width="200" />
+                            <DataGridTextColumn Header="KS name (search this in Revit)" Binding="{Binding KsName, Mode=OneWay}" IsReadOnly="True" Width="290" />
+                            <DataGridTextColumn Header="Target" Binding="{Binding ScopeText, Mode=OneWay}" IsReadOnly="True" Width="170" />
+                            <DataGridTextColumn Header="Route" Binding="{Binding RouteText, Mode=OneWay}" IsReadOnly="True" Width="190" />
+                            <DataGridTextColumn Header="Status" Binding="{Binding StatusText, Mode=OneWay}" IsReadOnly="True" Width="*" />
+                        </DataGrid.Columns>
+                    </DataGrid>
+                </DockPanel>
+            </TabItem>
+
+            <!-- ============================================================ RECIPES -->
+            <TabItem Header="_Recipes" x:Name="RecipesTab">
+                <Grid Margin="0,6,0,0">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="220" />
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="330" />
+                    </Grid.ColumnDefinitions>
+                    <DockPanel Grid.Column="0" Margin="0,0,8,0">
+                        <WrapPanel DockPanel.Dock="Bottom" Margin="0,6,0,0">
+                            <Button Content="New" Command="{Binding NewRecipeCommand}" Margin="0,0,6,4" />
+                            <Button Content="From Action" Command="{Binding NewRecipeFromActionCommand}" Margin="0,0,6,4" ToolTip="A recipe equal to the action selected in the Actions tab" />
+                            <Button Content="Duplicate" Command="{Binding DuplicateRecipeCommand}" Margin="0,0,6,4" />
+                            <Button Content="Delete" Command="{Binding DeleteRecipeCommand}" Margin="0,0,6,4" />
+                        </WrapPanel>
+                        <ListBox x:Name="RecipeList" ItemsSource="{Binding Recipes}" SelectedItem="{Binding SelectedRecipe}" DisplayMemberPath="Name" AutomationProperties.Name="Recipes" />
+                    </DockPanel>
+                    <DockPanel Grid.Column="1" Margin="0,0,8,0">
+                        <StackPanel DockPanel.Dock="Top">
+                            <DockPanel Margin="0,0,0,4">
+                                <TextBlock Text="Name" Style="{StaticResource Label}" Width="72" />
+                                <TextBox Text="{Binding RecipeName, UpdateSourceTrigger=LostFocus}" AutomationProperties.Name="Recipe name" />
+                            </DockPanel>
+                            <DockPanel Margin="0,0,0,6">
+                                <TextBlock Text="Description" Style="{StaticResource Label}" Width="72" />
+                                <TextBox Text="{Binding RecipeDescription, UpdateSourceTrigger=LostFocus}" AutomationProperties.Name="Recipe description" />
+                            </DockPanel>
+                            <WrapPanel Margin="0,0,0,6">
+                                <TextBlock Text="Step" Style="{StaticResource Label}" />
+                                <ComboBox Width="190" ItemsSource="{Binding StepKinds}" SelectedItem="{Binding NewStepKind}" Margin="0,0,6,0" AutomationProperties.Name="Step type" />
+                                <ComboBox Width="190" ItemsSource="{Binding StepArguments}" DisplayMemberPath="Text" SelectedValuePath="Id" SelectedValue="{Binding NewStepArgument}" Margin="0,0,6,0" AutomationProperties.Name="Step argument" />
+                                <Button Content="Add Step" Command="{Binding AddStepCommand}" />
+                            </WrapPanel>
+                        </StackPanel>
+                        <TextBlock DockPanel.Dock="Bottom" Text="{Binding RecipeValidation}" TextWrapping="Wrap" Margin="0,6,0,0" />
+                        <StackPanel DockPanel.Dock="Bottom" Orientation="Horizontal" Margin="0,6,0,0">
+                            <Button Content="Remove Step" Command="{Binding RemoveStepCommand}" />
+                            <Button Content="Up" Command="{Binding MoveStepUpCommand}" />
+                            <Button Content="Down" Command="{Binding MoveStepDownCommand}" />
+                            <Button Content="Run Recipe" Command="{Binding RunRecipeCommand}" ToolTip="Save first; runs on the active view" />
+                        </StackPanel>
+                        <ListBox x:Name="StepList" ItemsSource="{Binding Steps}" SelectedItem="{Binding SelectedStep}" DisplayMemberPath="Text" AutomationProperties.Name="Recipe steps" />
+                    </DockPanel>
+                    <DockPanel Grid.Column="2">
+                        <TextBlock DockPanel.Dock="Top" Text="Recipe slots (keyboard commands)" FontWeight="SemiBold" Margin="0,0,0,4" />
+                        <TextBlock DockPanel.Dock="Top" Style="{StaticResource Hint}" TextWrapping="Wrap" Margin="0,0,0,6"
+                                   Text="Ten fixed commands registered at Revit start-up. Assign keys to a slot in Revit's KS dialog once; change the recipe here any time (no restart, the key keeps working)." />
+                        <DataGrid x:Name="SlotGrid" ItemsSource="{Binding Slots}" AutoGenerateColumns="False" CanUserAddRows="False" CanUserDeleteRows="False" HeadersVisibility="Column" RowHeaderWidth="0">
+                            <DataGrid.Columns>
+                                <DataGridTextColumn Header="KS name" Binding="{Binding KsName, Mode=OneWay}" IsReadOnly="True" Width="180" />
+                                <DataGridTemplateColumn Header="Recipe" Width="*">
+                                    <DataGridTemplateColumn.CellTemplate>
+                                        <DataTemplate>
+                                            <ComboBox ItemsSource="{Binding DataContext.RecipeChoices, RelativeSource={RelativeSource AncestorType=DataGrid}}" DisplayMemberPath="Text" SelectedValuePath="Id"
+                                                      SelectedValue="{Binding RecipeId, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="Recipe of the slot" />
+                                        </DataTemplate>
+                                    </DataGridTemplateColumn.CellTemplate>
+                                </DataGridTemplateColumn>
+                            </DataGrid.Columns>
+                        </DataGrid>
+                    </DockPanel>
+                </Grid>
+            </TabItem>
+
+            <!-- ============================================================ HELD KEYS -->
+            <TabItem Header="_Held-Key Combinations" x:Name="HeldKeysTab">
+                <DockPanel Margin="0,6,0,0">
+                    <WrapPanel DockPanel.Dock="Top" Margin="0,0,0,6">
+                        <CheckBox x:Name="EnableCheck" Content="_Enable held-key combinations" IsChecked="{Binding HeldKeysEnabled}" VerticalAlignment="Center" Margin="0,0,14,0" />
+                        <Button x:Name="PauseButton" Content="{Binding PauseText}" Command="{Binding TogglePauseCommand}" />
+                        <TextBlock Text="Profile" Style="{StaticResource Label}" Margin="12,0,6,0" />
+                        <ComboBox Width="150" ItemsSource="{Binding ProfileNames}" SelectedItem="{Binding ActiveProfileName}" Margin="0,0,6,0" AutomationProperties.Name="Held-key profile" />
+                        <Button Content="New..." Command="{Binding NewProfileCommand}" />
+                        <Button Content="Duplicate..." Command="{Binding DuplicateProfileCommand}" />
+                        <Button Content="Delete" Command="{Binding DeleteProfileCommand}" />
+                    </WrapPanel>
+                    <Border DockPanel.Dock="Top" Background="White" BorderBrush="{StaticResource Line}" BorderThickness="1" Padding="8" Margin="0,0,0,6">
+                        <StackPanel>
+                            <WrapPanel>
+                                <RadioButton x:Name="PreserveRadio" Content="Preserve native singles" IsChecked="{Binding PreserveMode}" Margin="0,0,16,0" GroupName="mode" />
+                                <RadioButton x:Name="ManagedRadio" Content="Managed key group:" IsChecked="{Binding ManagedMode}" Margin="0,0,6,0" GroupName="mode" />
+                                <TextBox Width="120" Text="{Binding ManagedKeysText, UpdateSourceTrigger=LostFocus}" AutomationProperties.Name="Managed keys" ToolTip="e.g. 1, 2, 3, 4 (top row) or Num1, Num2 (keypad, Num Lock on)" />
+                                <TextBlock Text="Singles run on release." Style="{StaticResource Hint}" VerticalAlignment="Center" Margin="10,0,0,0" />
+                            </WrapPanel>
+                            <TextBlock Text="{Binding ModeHelp}" TextWrapping="Wrap" Margin="0,6,0,0" />
+                        </StackPanel>
+                    </Border>
+                    <StackPanel DockPanel.Dock="Bottom" Margin="0,6,0,0">
+                        <WrapPanel>
+                            <Button x:Name="AddBindingButton" Content="Add" Command="{Binding AddBindingCommand}" />
+                            <Button x:Name="RecordButton" Content="Record Combination" Command="{Binding RecordCommand}" />
+                            <Button Content="Duplicate" Command="{Binding DuplicateBindingCommand}" />
+                            <Button Content="Remove" Command="{Binding RemoveBindingCommand}" />
+                            <Button x:Name="TestButton" Content="Test" Command="{Binding TestBindingCommand}" ToolTip="Simulate the selected combination in both key orders (nothing runs)" />
+                            <Button Content="Restore Defaults" Command="{Binding RestoreDefaultsCommand}" />
+                        </WrapPanel>
+                        <TextBlock x:Name="RecordStatus" Text="{Binding RecordText}" TextWrapping="Wrap" Margin="0,6,0,0" FontWeight="SemiBold" />
+                        <TextBlock Style="{StaticResource Hint}" TextWrapping="Wrap" Margin="0,4,0,0"
+                                   Text="Active only when Revit's drawing area has the focus with nothing selected and no tool running; never in text fields, Properties, dialogs or other applications. Top-row and keypad digits are different keys; left and right modifiers are the same. Keys from mice or keypads work only if they send ordinary keyboard keys." />
+                    </StackPanel>
+                    <DataGrid x:Name="BindingGrid" ItemsSource="{Binding Bindings}" SelectedItem="{Binding SelectedBinding}" AutoGenerateColumns="False" CanUserAddRows="False" CanUserDeleteRows="False"
+                              HeadersVisibility="Column" RowHeaderWidth="0" SelectionMode="Single" GridLinesVisibility="Horizontal" HorizontalGridLinesBrush="{StaticResource Line}">
+                        <DataGrid.Columns>
+                            <DataGridCheckBoxColumn Header="On" Binding="{Binding Enabled, UpdateSourceTrigger=PropertyChanged}" Width="36" />
+                            <DataGridTextColumn Header="Combination (held together)" Binding="{Binding KeysText, Mode=OneWay}" IsReadOnly="True" Width="170" />
+                            <DataGridTemplateColumn Header="Action or recipe" Width="260">
+                                <DataGridTemplateColumn.CellTemplate>
+                                    <DataTemplate>
+                                        <ComboBox ItemsSource="{Binding DataContext.TargetChoices, RelativeSource={RelativeSource AncestorType=DataGrid}}" DisplayMemberPath="Text" SelectedValuePath="Id"
+                                                  SelectedValue="{Binding TargetKey, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="Action of the combination" />
+                                    </DataTemplate>
+                                </DataGridTemplateColumn.CellTemplate>
+                            </DataGridTemplateColumn>
+                            <DataGridTextColumn Header="Binding type" Binding="{Binding Binding.Keys.Count, Mode=OneWay, StringFormat='CausaFixIt held-key ({0} key/s)'}" IsReadOnly="True" Width="170" />
+                            <DataGridTextColumn Header="Status" Binding="{Binding StateText, Mode=OneWay}" IsReadOnly="True" Width="*" />
+                        </DataGrid.Columns>
+                    </DataGrid>
+                </DockPanel>
+            </TabItem>
+        </TabControl>
+    </DockPanel>
+</Window>

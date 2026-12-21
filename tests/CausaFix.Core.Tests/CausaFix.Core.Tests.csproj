@@ -18,6 +18,7 @@
     <ProjectReference Include="..\..\src\CausaFix.ViewRange\CausaFix.ViewRange.csproj" />
     <ProjectReference Include="..\..\src\CausaFix.Conduits\CausaFix.Conduits.csproj" />
     <ProjectReference Include="..\..\src\CausaFix.RoomZone\CausaFix.RoomZone.csproj" />
+    <ProjectReference Include="..\..\src\CausaFix.Shortcuts\CausaFix.Shortcuts.csproj" />
   </ItemGroup>
   <ItemGroup Condition="'$(TargetFramework)' == 'net48'">
     <Reference Include="System.IO.Compression" />

@@ -34,6 +34,8 @@ namespace CausaFix.Addin.Bootstrap
         public bool Large { get; set; } = true;
         /// <summary>When set, the button is a PulldownButton with these entries (CommandType of the parent is unused).</summary>
         public List<CommandSpec> Items { get; set; }
+        /// <summary>With Items: a SplitButton whose face stays on the first item (not synchronized with the last one used).</summary>
+        public bool Split { get; set; }
     }
 
     /// <summary>
@@ -63,6 +65,7 @@ namespace CausaFix.Addin.Bootstrap
             new CausaFix.Addin.Modules.ViewRange.ViewRangeVisualizerModule(),
             new CausaFix.Addin.Modules.Conduits.ConduitModelingModule(),
             new CausaFix.Addin.Modules.RoomZone.RoomZoneModule(),
+            new CausaFix.Addin.Modules.SmartShortcuts.SmartShortcutsModule(),
             new SuiteModule()
         };
     }

@@ -1,0 +1,16 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!--
+    Smart Shortcuts logic: action catalog, view/template context rules, recipes and slots, the held-key combination
+    state machine, binding validation, versioned per-user settings and the Shortcut Manager view model.
+    No WPF, no Win32 and no Revit API: tested on any machine. The Revit side (context reading, the template editor)
+    lives in CausaFix.Revit/Shortcuts; the keyboard hook and the UI Automation navigator in CausaFix.Addin.
+  -->
+  <PropertyGroup>
+    <TargetFrameworks>net48;net8.0</TargetFrameworks>
+    <RootNamespace>CausaFix.Shortcuts</RootNamespace>
+    <AssemblyName>CausaFix.Shortcuts</AssemblyName>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\CausaFix.Core\CausaFix.Core.csproj" />
+  </ItemGroup>
+</Project>
