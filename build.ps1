@@ -73,6 +73,7 @@ Copy-Item (Join-Path $root 'docs\KEYNOTE_MANAGER.md') $dist -Force
 Copy-Item (Join-Path $root 'docs\VIEW_RANGE_VISUALIZER.md') $dist -Force
 Copy-Item (Join-Path $root 'docs\CONDUIT_MODELING.md') $dist -Force
 Copy-Item (Join-Path $root 'docs\WORKFLOWS.md') $dist -Force
+Copy-Item (Join-Path $root 'docs\SMART_SHORTCUTS.md') $dist -Force
 New-Item -ItemType Directory -Force -Path (Join-Path $dist 'samples') | Out-Null
 Copy-Item (Join-Path $root 'docs\samples\*') (Join-Path $dist 'samples') -Force
 Copy-Item (Join-Path $root 'LICENSE.txt') $dist -Force -ErrorAction SilentlyContinue

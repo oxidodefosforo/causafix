@@ -1,4 +1,4 @@
-# Matriz de funciones – CausaFixIt 0.7.0 (Excel Link + Project Setup + Project Cleanup + Keynote Manager + View Range Visualizer + Conduit Modeling + Room & Zone Data)
+# Matriz de funciones – CausaFixIt 0.8.0 (Excel Link + Project Setup + Project Cleanup + Keynote Manager + View Range Visualizer + Conduit Modeling + Room & Zone Data + Smart Shortcuts)
 
 Estado: **Implementado** · **Restringido** (implementado con un límite deliberado) · **Pendiente** (no incluido en 0.1.0).
 
@@ -266,3 +266,18 @@ C = cubierto por pruebas automáticas (núcleo, Revit simulado, archivos reales)
 | Native schedules: single or multi-category, fields, Count, group/sort, itemize, totals, create or update | Implemented | T (request), C, R pending |
 | RoomZoneData profiles (versioned JSON, kind check) | Implemented | T |
 | Automatic updater (dynamic sync) | Not included (manual Preview → Apply) | — |
+
+## Smart Shortcuts (0.8.0)
+
+| Function | Status | Verification |
+|---|---|---|
+| Stable KS-searchable commands "CausaFixIt - …" (10 actions, 10 recipe slots, pause), split button + pulldown + manager | Implemented | C (CI), KS search R pending |
+| View/template resolution (active view, single selected viewport, no-template, deleted template, duplicates, not-included notice, dependent, TVP, schedules, families) | Implemented | T |
+| Route A: PostableCommand.ManageViewTemplates + UI Automation (select exact template, Edit... on the row, tab) | Implemented, English UI | C; **R pending (UIA visibility of Revit dialogs unknown)** |
+| Current View Range via Properties palette (UIA) | Implemented | C; R pending |
+| Route B: CausaFixIt Model Categories editor (visible, halftone, projection line weight/colour; other settings preserved; one transaction) | Implemented (labelled fallback) | T (VM), C; R pending |
+| Recipes (typed steps, validation), 10 slots, import/export/merge, versioned settings with backup and recovery | Implemented | T |
+| Held-key engine: managed group / preserve-native, release dispatch, combos once, latch, no stray digits, reset | Implemented | T (state machine) + real Windows keyboard on CI |
+| Thread keyboard hook, ExternalEvent dispatch, eligibility (main window, view area, no text field, no contextual tab) | Implemented | C; hook mechanics on CI; **Revit eligibility R pending** |
+| Three-key combinations, ordered leader mode | Not enabled (schema only, rejected with reason) | T |
+| Reading / changing native KS assignments | Not done (Not inspected) | — |

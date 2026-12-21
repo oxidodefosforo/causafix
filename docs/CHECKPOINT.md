@@ -1,5 +1,18 @@
 # Checkpoint – estado para continuar
 
+## 0.8.0 (2026-12-21) — Smart Shortcuts
+
+Details are in `docs/SMART_SHORTCUTS.md`, which also has the feasibility account, the version matrix and the Revit checklist.
+
+- **Projects:**
+  - `CausaFix.Shortcuts`: pure logic, tested.
+  - `CausaFix.Revit/Shortcuts`: reads the context and runs the API editor.
+  - `CausaFix.Addin/Modules/SmartShortcuts`: commands, runtime, UI Automation navigator, thread keyboard hook and windows.
+- **Command classes are stable.** They are bound by Revit's KS dialog, so never rename them.
+- **Pictograms:** the panel still uses letter tiles; the proposed pictograms are waiting for approval.
+
+---
+
 ## 0.7.0 (2026-12-20)
 
 New and reworked tools (details: `docs/WORKFLOWS.md`, `docs/MATRIZ.md`):
